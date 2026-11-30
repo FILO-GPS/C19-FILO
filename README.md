@@ -38,12 +38,14 @@ Prerequisiti: Git, Node.js 22, npm 10, PostgreSQL 16 (locale o Docker), Chrome/E
 | Lint / tipi | `npm run lint`, `npm run type-check` |
 | Formattazione sorgenti | `npm run format` |
 | Unit test | `npm test` |
-| Integration test | `npm run test:integration` |
+| Smoke test infrastrutturale DB | `npm run test:integration` |
 | Coverage | `npm run test:coverage` |
 | Tutti i controlli locali | `npm run verify` |
 
 ## Documentazione e workflow
 
-Consultare [indice delle specifiche](docs/README.md), [workflow di sviluppo](docs/workflow.md), [setup tecnico](docs/setup-tecnico.md), [governance GitHub](docs/governance.md) e [AGENTS.md](AGENTS.md). YouTrack contiene i task e le assegnazioni. Il codice è integrato via Pull Request, con CI e review umana.
+Consultare [indice delle specifiche](docs/README.md), [workflow di sviluppo](docs/workflow.md), [setup tecnico](docs/setup-tecnico.md), [governance GitHub](docs/governance.md) e [AGENTS.md](AGENTS.md). YouTrack contiene i task, le assegnazioni e le evidenze del lavoro; Discord è il canale di coordinamento. Ogni TM usa il proprio account e collega commit, PR e review ai task. Vedere le regole di originalità e qualità nella [governance](docs/governance.md). Il codice è integrato via Pull Request, con CI e review umana.
 
 L'uso di agenti è facoltativo; le istruzioni comuni e i quattro profili di ruolo sono versionati. Il TM è responsabile del codice e di tutte le operazioni Git che modificano lo stato della repository. Nessun agente effettua commit, push, apertura/approvazione PR o merge.
+
+Prima release: IMP e TST sono assegnati a TM distinti per UC con CP; contratti pubblici concordati prima dello sviluppo, test derivati dalle specifiche e tracciati ai metodi reali; PR di contributo verso il branch funzionale e PR finale con codice + test verso `main`. I task senza CP seguono PR diretta verso main. Nessun nuovo test di integrazione/sistema richiesto; la CI mantiene lo smoke DB. Vedere [workflow](docs/workflow.md).
