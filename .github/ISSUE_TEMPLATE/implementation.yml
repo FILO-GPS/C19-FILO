@@ -1,4 +1,4 @@
-name: Task di implementazione o tecnico
+name: Task di implementazione, testing o tecnico
 description: Specifica, ambito e verifica di un task FILO
 title: "[TASK] "
 body:
@@ -7,6 +7,16 @@ body:
     attributes:
       label: Task YouTrack
       description: ID o collegamento al task di riferimento
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Tipo di contributo
+      options:
+        - IMP (codice applicativo)
+        - TST (Unit Test da CP)
+        - Autonomo (tecnico o senza CP)
     validations:
       required: true
   - type: textarea
@@ -20,21 +30,21 @@ body:
     id: spec
     attributes:
       label: Specifica (file da leggere)
-      description: Percorsi esatti dei modelli e delle sezioni rilevanti; se non applicabili motivare.
+      description: Percorsi/versioni esatti dei modelli, contratti pubblici e sezioni rilevanti; se non applicabili motivare.
     validations:
       required: true
   - type: textarea
     id: scope
     attributes:
       label: Ambito
-      description: Workspace, classi, metodi, interfacce o file autorizzati.
+      description: Workspace, classi, metodi, file autorizzati, esclusioni, responsabili condivisi e task collegati; indicare branch funzionale e reviewer se IMP/TST.
     validations:
       required: true
   - type: textarea
     id: verification
     attributes:
       label: Verifica
-      description: Criteri di accettazione e frame approvati se pertinenti; per task tecnici indicare controlli specifici.
+      description: Criteri di accettazione, frame e test case approvati, unità/metodi e attesi se pertinenti; per task tecnici indicare controlli specifici.
     validations:
       required: true
   - type: markdown

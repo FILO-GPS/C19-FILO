@@ -1,30 +1,99 @@
-## Task e obiettivo
-- YouTrack / issue GitHub:
-- Requisiti RF/RNF, UC (se pertinenti), priorità:
-- Piano approvato (link/riferimento):
 
-## Specifiche e ambito
-- Artefatti (percorsi, ID e versione/commit):
-- Modifiche e workspace coinvolti:
-- Eventuali modifiche condivise, dipendenze o pattern opzionali approvati (motivazione):
+## Task e tipo di contributo
 
-## Verifica
-- Test frame assegnati -> test/risultato (oppure criteri tecnici per task non UC):
-- Esito lint/type-check/build/unit/integration:
-- Verifiche manuali, controlli non eseguibili e motivazione:
+- Task YouTrack:
+- Task padre (se applicabile):
+- Revisore umano:
 
-## Collaborazione agentica
-- Modalità: manuale / assistita; agente e modello se utilizzati:
-- Test/revisione agentici: sessioni indipendenti, se utilizzate:
-- Esiti della revisione agentica e risoluzione dei rilievi (se svolta):
-- Tentativi o criticità rilevanti:
+- [ ] IMP
+- [ ] TST
+- [ ] PR finale funzionale
+- [ ] PR autonoma
+
+<!--
+IMP/TST: base = branch funzionale.
+PR finale/autonoma: base = main.
+-->
+
+## Modifiche apportate
+
+-
+
+## Specifiche di riferimento
+
+- Piano approvato:
+- Artefatti pertinenti (ID, percorso e versione):
+- Eventuali variazioni approvate:
+
+## Verifiche ed evidenze
+
+| Verifica | Esito / Evidenza |
+| --- | --- |
+| Lint | |
+| Type-check | |
+| Unit Test pertinenti | |
+| Build pertinente | |
+| Altri controlli applicabili | |
+
+Limitazioni o verifiche non eseguite:
+
+<!--
+Riportare solo verifiche effettivamente svolte.
+Indicare N/A, NOT RUN o BLOCKED, motivando.
+-->
+
+## Evidenze di testing
+
+<!--
+Compilare per TST, PR finale o altri task
+con test pertinenti. Altrimenti indicare N/A.
+-->
+
+- Mapping frame/test case → unità → test → esito:
+- Commit iniziale dei test indipendenti (se previsto):
+- Commit verificato:
+- Eventuali limitazioni di copertura:
+
+## Integrazione funzionale
+
+<!-- Solo per PR finali funzionali. -->
+
+- PR dei contributi e relative review:
+- Esito di npm run verify:
+- Eventuali limitazioni approvate:
+
+## Originalità e assistenza IA
+
+- Modalità: manuale / assistita.
+- Agente e modello, se utilizzati:
+- Tentativi ed eventuale review agentica:
+- Eventuale riuso autorizzato (fonte e licenza):
+
+<!--
+È sufficiente referenziare informazioni ed evidenze
+già documentate nei task YouTrack o nelle PR collegate.
+-->
 
 ## Checklist autore
-- [ ] Piano approvato, scope rispettato, modelli coerenti e aggiornati se necessario.
-- [ ] Test derivati dalle specifiche approvate; nessun test modificato senza motivazione.
-- [ ] Nessuna dipendenza non autorizzata, credenziale o dato personale superfluo.
-- [ ] Controlli locali eseguiti ed esiti dichiarati; nessuna verifica fittizia.
-- [ ] Ho letto e compreso il codice e posso spiegarlo.
-- [ ] Ho eseguito personalmente commit e push e richiesto review umana.
 
-Revisore umano:
+- [ ] Piano, ambito e specifiche rispettati.
+- [ ] Eventuali variazioni condivise autorizzate.
+- [ ] Verifiche ed esiti dichiarati correttamente.
+- [ ] Nessuna alterazione non autorizzata dei test o degli oracoli.
+- [ ] Nessuna credenziale, dato personale superfluo o dipendenza non autorizzata.
+- [ ] Eventuale riuso e assistenza IA dichiarati.
+- [ ] Ho letto, verificato e compreso il mio contributo.
+- [ ] Ho effettuato personalmente le operazioni Git di scrittura e richiesto la review umana.
+
+<!--
+Indicare N/A con motivazione per i criteri non pertinenti.
+Non selezionare verifiche non effettuate.
+
+Per la PR finale, i PM verificano inoltre:
+- presenza di tutti i contributi previsti;
+- review indipendenti completate;
+- Unit Test pertinenti superati;
+- evidenze riferite al codice da integrare;
+- FILO checks verde;
+- rispetto delle protezioni di main.
+-->

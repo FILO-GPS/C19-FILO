@@ -23,6 +23,7 @@ Thumbs.db
 .idea/
 *.tmp
 *.swp
+*.drawio.bkp
 
 # Prisma generated client (regenerate from versioned schema)
 /backend/src/generated/prisma/

@@ -12,5 +12,6 @@ coverage/
 *.key
 *.p12
 docs/originali/
+*.drawio.bkp
 
 backend/src/generated/prisma/
