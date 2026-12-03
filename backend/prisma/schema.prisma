@@ -1,8 +1,238 @@
-// Entità e associazioni devono derivare dai modelli approvati.
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
 }
+
 datasource db {
   provider = "postgresql"
+}
+
+enum RuoloUtente {
+  GESTORE_FILO
+  REFERENTE_ISTITUTO
+  DOCENTE
+  STUDENTE
+}
+
+enum StatoAttivita {
+  NON_PUBBLICATA
+  RILASCIATA
+}
+
+enum StatoElaborato {
+  IN_COMPILAZIONE
+  CONSEGNATO
+  ABBANDONATO
+  VALUTATO
+}
+
+enum SceltaSocratica {
+  ACCETTA_SUGGERIMENTO
+  IGNORA_E_PROCEDI
+  RIFORMULA_TU
+}
+
+enum EsitoInterazione {
+  CONFORME
+  NON_CONFORME_SUGGERIMENTO_ACCETTATO
+  NON_CONFORME_IGNORATO
+  NON_CONFORME_RIFORMULATO
+  SBLOCCATO_ANOMALIA
+}
+
+model Istituto {
+  id           String          @id @default(uuid())
+  nome         String
+  codiceScuola String          @unique
+  indirizzo    String
+  email        String          @unique
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  utenti       AccountUtente[]
+  aule         AulaVirtuale[]
+}
+
+model AccountUtente {
+  id               String              @id @default(uuid())
+  email            String              @unique
+  passwordHash     String?
+  nome             String
+  cognome          String
+  ruolo            RuoloUtente
+  statoAttivazione Boolean             @default(false)
+  tentativiFalliti Int                 @default(0)
+  istitutoId       String?
+  istituto         Istituto?           @relation(fields: [istitutoId], references: [id], onDelete: Cascade)
+  pinAccesso       PinAccesso?
+  sessione         SessioneUtente?
+  auleDocente      AulaDocente[]
+  auleStudente     AulaStudente[]
+  attivitaCreate   AttivitaDidattica[] @relation("DocenteCreatore")
+  elaborati        Elaborato[]         @relation("StudenteElaborati")
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+}
+
+model PinAccesso {
+  id         String        @id @default(uuid())
+  pin        String        @db.VarChar(6)
+  scadenza   DateTime
+  invalidato Boolean       @default(false)
+  accountId  String        @unique
+  account    AccountUtente @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdAt  DateTime      @default(now())
+}
+
+model SessioneUtente {
+  id            String        @id @default(uuid())
+  tokenSessione String        @unique
+  dataOraInizio DateTime      @default(now())
+  scadenza      DateTime
+  attiva        Boolean       @default(true)
+  accountId     String        @unique
+  account       AccountUtente @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+
+model AulaVirtuale {
+  id         String              @id @default(uuid())
+  classe     Int
+  sezione    String              @db.VarChar(5)
+  istitutoId String
+  istituto   Istituto            @relation(fields: [istitutoId], references: [id], onDelete: Cascade)
+  docenti    AulaDocente[]
+  studenti   AulaStudente[]
+  attivita   AttivitaDidattica[]
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  @@unique([istitutoId, classe, sezione])
+}
+
+model AulaDocente {
+  aulaId     String
+  docenteId  String
+  aula       AulaVirtuale  @relation(fields: [aulaId], references: [id], onDelete: Cascade)
+  docente    AccountUtente @relation(fields: [docenteId], references: [id], onDelete: Cascade)
+  assignedAt DateTime      @default(now())
+
+  @@id([aulaId, docenteId])
+}
+
+model AulaStudente {
+  aulaId     String
+  studenteId String
+  aula       AulaVirtuale  @relation(fields: [aulaId], references: [id], onDelete: Cascade)
+  studente   AccountUtente @relation(fields: [studenteId], references: [id], onDelete: Cascade)
+  assignedAt DateTime      @default(now())
+
+  @@id([aulaId, studenteId])
+}
+
+model AttivitaDidattica {
+  id                 String           @id @default(uuid())
+  titolo             String
+  descrizione        String?
+  obiettiviDidattici String
+  tempoLimite        Int
+  pubblicata         Boolean          @default(false)
+  stato              StatoAttivita    @default(NON_PUBBLICATA)
+  quesiti            Json             @default("[]")
+  aulaId             String
+  aula               AulaVirtuale     @relation(fields: [aulaId], references: [id], onDelete: Cascade)
+  docenteId          String
+  docente            AccountUtente    @relation("DocenteCreatore", fields: [docenteId], references: [id], onDelete: Restrict)
+  pinAttivita        PinAttivita?
+  policy             AttivitaPolicy[]
+  elaborati          Elaborato[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+}
+
+model PinAttivita {
+  id         String            @id @default(uuid())
+  codice     String            @unique @db.VarChar(6)
+  attivitaId String            @unique
+  attivita   AttivitaDidattica @relation(fields: [attivitaId], references: [id], onDelete: Cascade)
+  createdAt  DateTime          @default(now())
+}
+
+model PolicyEducativa {
+  id          String           @id @default(uuid())
+  nome        String           @unique
+  descrizione String
+  criteri     String
+  attivita    AttivitaPolicy[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model AttivitaPolicy {
+  attivitaId String
+  policyId   String
+  attivita   AttivitaDidattica @relation(fields: [attivitaId], references: [id], onDelete: Cascade)
+  policy     PolicyEducativa   @relation(fields: [policyId], references: [id], onDelete: Restrict)
+
+  @@id([attivitaId, policyId])
+}
+
+model Elaborato {
+  id           String                @id @default(uuid())
+  contenuto    Json                  @default("[]")
+  stato        StatoElaborato        @default(IN_COMPILAZIONE)
+  avviatoAt    DateTime              @default(now())
+  consegnatoAt DateTime?
+  studenteId   String
+  studente     AccountUtente         @relation("StudenteElaborati", fields: [studenteId], references: [id], onDelete: Cascade)
+  attivitaId   String
+  attivita     AttivitaDidattica     @relation(fields: [attivitaId], references: [id], onDelete: Cascade)
+  reportAI     ReportAI?
+  valutazione  ValutazioneElaborato?
+  updatedAt    DateTime              @updatedAt
+
+  @@unique([studenteId, attivitaId])
+}
+
+model ValutazioneElaborato {
+  id                  String    @id @default(uuid())
+  votoFinale          Decimal?  @db.Decimal(4, 2)
+  commentoEsplicativo String?   @db.VarChar(500)
+  correzioni          String?   @db.VarChar(2000)
+  analisiAI           String?   @db.VarChar(1000)
+  bozza               Boolean   @default(true)
+  elaboratoId         String    @unique
+  elaborato           Elaborato @relation(fields: [elaboratoId], references: [id], onDelete: Cascade)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+model ReportAI {
+  id                     String                  @id @default(uuid())
+  contenutoReport        String                  @default("")
+  percentualeAI          Float                   @default(0)
+  scaricato              Boolean                 @default(false)
+  visualizzatoDalDocente Boolean                 @default(false)
+  elaboratoId            String                  @unique
+  elaborato              Elaborato               @relation(fields: [elaboratoId], references: [id], onDelete: Cascade)
+  interazioni            RegistroInterazioniAI[]
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+}
+
+model RegistroInterazioniAI {
+  id               String           @id @default(uuid())
+  sceltaSocratica  SceltaSocratica?
+  esitoInterazione EsitoInterazione
+  servizioAI       String           @default("ChatGPT")
+  timestamp        DateTime         @default(now())
+  reportId         String
+  report           ReportAI         @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  prompt           Prompt?
+}
+
+model Prompt {
+  id               String                @id @default(uuid())
+  testoOriginale   String
+  testoRiformulato String?
+  registroId       String                @unique
+  registro         RegistroInterazioniAI @relation(fields: [registroId], references: [id], onDelete: Cascade)
 }
