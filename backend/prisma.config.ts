@@ -4,6 +4,9 @@ import { defineConfig } from 'prisma/config';
 // La generazione del client e la validazione dello schema non richiedono un DB.
 export default defineConfig({
   schema: 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations' },
+  migrations: {
+    path: 'prisma/migrations',
+    seed: 'node ../scripts/seed-dev.mjs',
+  },
   datasource: { url: process.env.DATABASE_URL ?? '' },
 });
