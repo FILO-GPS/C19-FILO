@@ -360,7 +360,7 @@ Il sistema segnala tramite un messaggio d'errore che l'e-mail docente inserita n
 
 ##### Pre-condizione
 
-Il Referente d'istituto si trova nella dashboard e l'aula virtuale 1A non esiste nel database.
+Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si trova nella dashboard; l'aula virtuale 1A non esiste nel database.
 
 ##### Flusso di eventi
 
@@ -382,7 +382,7 @@ Il sistema rileva l'interruzione della connessione, chiude la sessione corrente 
 
 ##### Pre-condizione
 
-Il Referente d'istituto è autenticato, ha una connessione di rete attiva, ha avviato la procedura di creazione dell'aula virtuale 1A e il database non contiene ancora tale aula.
+Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si trova nella dashboard; l'aula virtuale 1A non esiste nel database.
 
 ##### Flusso di eventi
 
@@ -998,8 +998,8 @@ Il sistema chiude l'alert e consente al Referente di proseguire nella schermata 
 
 ## Riferimento all'artefatto originale
 
-- Documento: [Nome del documento TCS approvato]
-- Versione documento: [Versione]
-- Sezione/pagine: Intero documento (Pagine 1–37)
-- Data della conversione: 2026-12-02
+- Documento: 2026_C19_FILO_TCS.pdf
+- Versione documento: 1.0
+- Sezione/pagine: 1.4
+- Data della conversione: 2026-12-03
 - Revisore della conversione: Angelo Verolla
