@@ -119,4 +119,4 @@ Il Flusso riprende dal passo 7.
 - Versione documento: 1.2
 - Sezione/pagine: Sezione 3.5.2 - Use case Model, pp.56-59
 - Data della conversione: 2026-12-01
-- Revisore della conversione:
+- Revisore della conversione: Angelo Verolla
