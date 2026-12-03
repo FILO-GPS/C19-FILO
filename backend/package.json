@@ -8,15 +8,19 @@
     "start": "next start",
     "type-check": "tsc --noEmit",
     "db:generate": "prisma generate",
-    "db:migrate": "node ../scripts/migrate-dev.mjs"
+    "db:migrate": "node ../scripts/migrate-dev.mjs",
+    "db:seed": "node ../scripts/seed-dev.mjs"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "7.10.1",
     "next": "16.4.6",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "prisma": "7.10.1"
   }
 }
