@@ -31,10 +31,26 @@ Basandoci sullo stile architetturale Three-Tier, sulle caratteristiche del Siste
 - **LLM Gateway:** si occupa di incapsulare e isolare l'integrazione tecnica verso il servizio LLM esterno, disaccoppiando la logica di dominio dai dettagli del provider. Gestisce esclusivamente la costruzione del payload e dei system prompt tecnici a partire dai parametri ricevuti, l'invocazione delle API e il parsing delle risposte del modello in un formato dati interno. Espone unicamente a Gestione Svolgimento e Interazioni AI il servizio di analisi dei prompt rispetto alle policy educative e di generazione dei suggerimenti socratici, senza dipendere da altri sottosistemi interni né dallo Storage.
 - **Storage:** si occupa dell'interfacciamento esclusivo con il RDBMS, gestendo la memorizzazione, l'interrogazione e l'integrità transazionale dei dati persistenti e disaccoppiando tutti i sottosistemi applicativi dallo schema fisico della base di dati verso tutti i sottosistemi dell'Application Logic Layer che gestiscono dati persistenti (Gestione Autenticazione e Accessi, Gestione Istituti e Aule, Gestione Attività e Valutazione, Gestione Svolgimento e Interazioni AI e Gestione Reportistica), fungendo esclusivamente da fornitore di servizi senza dipendere da alcun altro sottosistema applicativo.
 
+## Diagramma Architetturale
+
+Come già descritto nella Panoramica, il seguente Diagramma Architetturale organizza i sottosistemi individuati su tre livelli distinti secondo lo stile Three-Tier:
+
+- **Interface Layer:** raggruppa i moduli client (Web Client e Browser Extension) responsabili della presentazione dell'interfaccia grafica e dell'intercettazione degli eventi utente.
+- **Application Logic Layer:** raggruppa i moduli che implementano la logica applicativa e di orchestrazione (Gestione Autenticazione e Accessi, Gestione Istituti e Aule, Gestione Attività e Valutazione, Gestione Svolgimento e Interazioni AI, Gestione Reportistica e LLM Gateway).
+- **Storage Layer:** contiene il modulo Storage, che espone i servizi di accesso ai dati persistenti e disaccoppia i sottosistemi applicativi dal RDBMS PostgreSQL.
+
+## Mapping Hardware/Software
+
+Il Sistema si presenta con due componenti di interfaccia: una browser extension, che mostra le informazioni sull’attività corrente e gli alert socratici, e la dashboard della piattaforma, che offre funzionalità differenziate a seconda dell’attore che vi accede.
+
+Per quanto riguarda il frontend, useremo Tailwind CSS + Next.js. La logica applicativa sarà ospitata su due server: Vercel e Render. Vercel conterrà Next.js (incapsulato in ambiente Node.js) per servire le pagine web. Node.js verrà usato anche in Render, che si occuperà della logica dei sottosistemi nominati in precedenza, il Gateway LLM (Gemini API) e la comunicazione col database.
+
+La gestione dei dati persistenti sarà demandata al RDBMS PostgreSQL, che offre nativamente meccanismi legati a sicurezza e controllo degli accessi.
+
 ## Riferimento all'artefatto originale
 
 - Documento: 2026_C19_FILO_SDD.pdf
 - Versione documento: 0.9
-- Sezione: 3
+- Sezione: 3 (3.1, 3.2, 3.2.2, 3.3)
 - Data della conversione: 2026-12-03
 - Revisore della conversione: Alfredo Esposito
