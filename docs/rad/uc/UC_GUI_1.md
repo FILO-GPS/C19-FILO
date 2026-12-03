@@ -92,8 +92,8 @@ Il Flusso riprende dal passo 7.
 
 ## Riferimento all'artefatto originale
 
-- Documento: 2026_C19_FILO_RAD
+- Documento: 2026_C19_FILO_RAD.pdf
 - Versione documento: 1.2
 - Sezione/pagine: 3.5.2 Use Case Model, pag 49-52
 - Data della conversione: 2026-12-02
-- Revisore della conversione: N/A
+- Revisore della conversione: Francesco Ventriglia
