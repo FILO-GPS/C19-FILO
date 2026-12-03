@@ -105,7 +105,7 @@ In coerenza con lo stack tecnologico definito nell’SDD, la soluzione viene imp
 
 ## Riferimento all'artefatto originale
 
-- Documento: 2026_C19_DPD.pdf
+- Documento: 2026_C19_FILO_DPD.pdf
 - Versione documento: 1.0
 - Sezione: 2
 - Data della conversione: 2026-12-03

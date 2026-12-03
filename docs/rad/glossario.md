@@ -36,7 +36,7 @@
 
 ## Riferimento all'artefatto originale
 
-- Documento: 2026_C19_RAD.pdf
+- Documento: 2026_C19_FILO_RAD.pdf
 - Versione documento: 1.2
 - Sezione: 4
 - Data della conversione: 2026-12-03

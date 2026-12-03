@@ -459,7 +459,7 @@ Il Sistema mostra l'anteprima dell'attività (comprensiva di descrizione, con qu
 
 ## Riferimento all'artefatto originale
 
-- Documento: 2026_C19_TCS.pdf
+- Documento: 2026_C19_FILO_TCS.pdf
 - Versione documento: 1.0
 - Sezione: 2.1
 - Data della conversione: 2026-12-03
