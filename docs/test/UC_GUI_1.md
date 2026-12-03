@@ -1116,6 +1116,6 @@ Il Sistema salva l'hash della nuova password (64 caratteri), imposta lo stato de
 
 - Documento: 2026_C19_FILO_TCS
 - Versione documento: 0.2
-- Sezione/pagine: [Sezione e pagine relative all'UC]
+- Sezione/pagine: []
 - Data della conversione: 2026-12-03
-- Revisore della conversione: [Riferimento al revisore autorizzato]
+- Revisore della conversione: Francesco Ventriglia
