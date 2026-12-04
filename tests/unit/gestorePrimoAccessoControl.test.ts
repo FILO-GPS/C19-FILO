@@ -68,7 +68,7 @@ describe('TST-GUI-01: Unit Testing - GestorePrimoAccessoControl (UC_GUI_1)', () 
         passwordHash: 'hash',
         ruolo: 'DOCENTE',
         istitutoId: 'inst-1',
-        attivo: true,
+        statoAttivazione: true,
         pinAccesso: null,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -87,7 +87,7 @@ describe('TST-GUI-01: Unit Testing - GestorePrimoAccessoControl (UC_GUI_1)', () 
         passwordHash: null,
         ruolo: 'DOCENTE',
         istitutoId: 'inst-1',
-        attivo: false,
+        statoAttivazione: false,
         pinAccesso: null,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -122,7 +122,7 @@ describe('TST-GUI-01: Unit Testing - GestorePrimoAccessoControl (UC_GUI_1)', () 
       vi.mocked(mockStorage.findAccountByEmail).mockResolvedValue({
         id: 'acc-2',
         email: 'l.fiume@docenti.aristotele.edu.it',
-        attivo: false,
+        statoAttivazione: false,
         pinAccesso: {
           pin: '784512',
           invalidato: false,
@@ -141,7 +141,7 @@ describe('TST-GUI-01: Unit Testing - GestorePrimoAccessoControl (UC_GUI_1)', () 
       vi.mocked(mockStorage.findAccountByEmail).mockResolvedValue({
         id: 'acc-2',
         email: 'l.fiume@docenti.aristotele.edu.it',
-        attivo: false,
+        statoAttivazione: false,
         pinAccesso: {
           pin: '784512',
           invalidato: false,
@@ -160,7 +160,7 @@ describe('TST-GUI-01: Unit Testing - GestorePrimoAccessoControl (UC_GUI_1)', () 
       vi.mocked(mockStorage.findAccountByEmail).mockResolvedValue({
         id: 'acc-2',
         email: 'l.fiume@docenti.aristotele.edu.it',
-        attivo: false,
+        statoAttivazione: false,
         pinAccesso: {
           pin: '784512',
           invalidato: false,
@@ -238,7 +238,7 @@ describe('TST-GUI-01: Unit Testing - GestorePrimoAccessoControl (UC_GUI_1)', () 
       vi.mocked(mockStorage.findAccountByEmail).mockResolvedValue({
         id: 'acc-2',
         email: 'l.fiume@docenti.aristotele.edu.it',
-        attivo: false,
+        statoAttivazione: false,
         pinAccesso: {
           pin: '784512',
           invalidato: false,
