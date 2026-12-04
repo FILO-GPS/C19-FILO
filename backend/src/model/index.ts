@@ -40,3 +40,5 @@ export interface RispostaQuesito {
   quesitoId: string;
   valore: string | number;
 }
+export * from './gde';
+export * from './svolgimento-repository';
