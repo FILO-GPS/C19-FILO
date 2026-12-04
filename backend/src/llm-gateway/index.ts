@@ -20,7 +20,7 @@ export function createLLMGateway(forceMode?: 'mock' | 'provider'): LLMGateway {
     'mock';
 
   let gateway: LLMGateway;
-  if (mode === 'provider' || mode === 'real') {
+  if (mode === 'provider' || mode === 'real' || mode === 'live') {
     gateway = new ProviderLLMGateway();
   } else {
     gateway = new MockLLMGateway();

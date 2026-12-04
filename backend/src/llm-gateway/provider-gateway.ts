@@ -36,7 +36,7 @@ export class ProviderLLMGateway implements LLMGateway {
     this.model =
       process.env.GEMINI_PRIMARY_MODEL ||
       process.env.LLM_MODEL ||
-      'gemini-1.5-flash';
+      'gemini-3.5-flash-lite';
     this.timeoutMs = parseInt(process.env.LLM_TIMEOUT_MS || '10000', 10);
   }
 
@@ -63,11 +63,18 @@ export class ProviderLLMGateway implements LLMGateway {
             {
               parts: [
                 {
-                  text: `Analizza la conformità pedagogica del seguente prompt rispetto alle policy didattiche. Rispondi esclusivamente in formato JSON con i campi: compliant (boolean), socraticSuggestion ({ testoSuggerimento: string, sceltaRichiesta: string[] } opzionale), feedbackMessage (string opzionale).\n\nPrompt dello studente: "${input.promptText}"`,
+                  text: `Analizza la conformità pedagogica del seguente prompt rispetto alle policy didattiche.${
+                    input.activityPolicy
+                      ? ` Attività ID: ${input.activityPolicy.attivitaId}, Policy IDs: ${input.activityPolicy.policyIds.join(', ')}.`
+                      : ''
+                  } Rispondi esclusivamente in formato JSON con i campi: compliant (boolean), socraticSuggestion ({ testoSuggerimento: string (un prompt alternativo riformulato pronto all'uso, scritto dal punto di vista dello studente, es. "Agisci come tutor maieutico: sto affrontando [tema], questa è la mia prima bozza/idea [...], aiutami con domande guida senza darmi la soluzione completa"), sceltaRichiesta: string[] } opzionale), feedbackMessage (string opzionale, breve spiegazione pedagogica rivolta allo studente sul perché il prompt originale non rispetta le policy).\n\nPrompt dello studente: "${input.promptText}"`,
                 },
               ],
             },
           ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+          },
         }),
         signal: controller.signal,
       });

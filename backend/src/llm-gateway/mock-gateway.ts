@@ -44,11 +44,11 @@ export class MockLLMGateway implements LLMGateway {
         compliant: false,
         socraticSuggestion: {
           testoSuggerimento:
-            'Il prompt richiede una soluzione diretta anziché un supporto all’apprendimento. Prova a riformularlo focalizzandoti sui concetti chiave.',
+            'Agisci come tutor maieutico: sto affrontando un esercizio e questa è la mia prima bozza/idea, aiutami con domande guida senza darmi la soluzione completa.',
           sceltaRichiesta: ['RIFORMULARE', 'PROCEDERE_CON_CAUTELA'],
         },
         feedbackMessage:
-          'Rilevata possibile violazione delle linee guida pedagogiche dell’attività.',
+          'Il prompt originale richiede una soluzione diretta senza bozza o approccio maieutico. Riformulalo per ricevere un supporto guidato all’apprendimento.',
         rawResponse: JSON.stringify({
           compliant: false,
           reason: 'Keyword non conforme rilevata',

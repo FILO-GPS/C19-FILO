@@ -8,13 +8,49 @@ export interface EsitoStrategia {
 }
 
 export interface StrategiaPolicy {
+  readonly codicePolicy: string;
   valutaConformita(
     testoPrompt: string,
     attivita: DettaglioElaboratoAttivitaPolicy,
   ): EsitoStrategia;
 }
 
+export function selezionaStrategiePerAttivita(
+  attivita: DettaglioElaboratoAttivitaPolicy,
+): StrategiaPolicy[] {
+  const tutteLeStrategie: StrategiaPolicy[] = [
+    new ValidazionePedagogicaStrategy(),
+    new RuoliVincolatiStrategy(),
+    new RiosservazioneProblemaStrategy(),
+  ];
+
+  if (!attivita.policyList || attivita.policyList.length === 0) {
+    return [];
+  }
+
+  const policySelezionate = tutteLeStrategie.filter((strategia) => {
+    return attivita.policyList.some((p) => {
+      const codice = strategia.codicePolicy.toLowerCase();
+      const pId = (p.id || '').toLowerCase();
+      const pNome = (p.nome || '').toLowerCase();
+      const pCriteri = (p.criteri || '').toLowerCase();
+      return (
+        codice.includes(pId) ||
+        pId.includes(codice) ||
+        codice.includes(pNome) ||
+        pNome.includes(codice) ||
+        codice.includes(pCriteri) ||
+        pCriteri.includes(codice)
+      );
+    });
+  });
+
+  return policySelezionate;
+}
+
 export class ValidazionePedagogicaStrategy implements StrategiaPolicy {
+  readonly codicePolicy = 'P01_UNESCO_VALIDAZIONE_BOZZA';
+
   private verificaPresenzaBozza(testo: string): boolean {
     const indicatoriBozza = [
       'ho provato',
@@ -54,17 +90,17 @@ export class ValidazionePedagogicaStrategy implements StrategiaPolicy {
 }
 
 export class RuoliVincolatiStrategy implements StrategiaPolicy {
+  readonly codicePolicy = 'P04_MOLLICK_RUOLI_VINCOLATI';
+
   private verificaAssegnazioneRuolo(testo: string): boolean {
     const ruoliMaieutici = [
-      'ai-tutor',
-      'ai-coach',
-      'ai-mentor',
-      'ai-simulator',
-      'ai-teammate',
       'tutor',
       'coach',
       'mentor',
-      'maieutico',
+      'simulator',
+      'teammate',
+      'studente',
+      'tool',
     ];
     const testoLower = testo.toLowerCase();
     return ruoliMaieutici.some((ruolo) => testoLower.includes(ruolo));
@@ -94,16 +130,19 @@ export class RuoliVincolatiStrategy implements StrategiaPolicy {
 }
 
 export class RiosservazioneProblemaStrategy implements StrategiaPolicy {
+  readonly codicePolicy = 'P05_STANFORD_RIOSSERVAZIONE';
+
   private verificaApproccioMetodologico(
     testo: string,
     attivita: DettaglioElaboratoAttivitaPolicy,
   ): boolean {
     const paroleEsecutive = [
       'risolvi',
-      'dammi il codice',
+      'dammi la risposta',
+      'dammi il risultato',
       'fai tu',
       'scrivi tu',
-      'soluzione pronta',
+      'dammi la soluzione',
     ];
     const testoLower = testo.toLowerCase();
     const richiedeSoluzionePura = paroleEsecutive.some((p) =>

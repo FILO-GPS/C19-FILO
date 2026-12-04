@@ -11,6 +11,7 @@ import {
   ValidazionePedagogicaStrategy,
   RuoliVincolatiStrategy,
   RiosservazioneProblemaStrategy,
+  selezionaStrategiePerAttivita,
 } from './policy-strategy';
 
 export class GIPControl {
@@ -53,10 +54,14 @@ export class GIPControl {
       );
     }
 
+    const strategieSelezionate = selezionaStrategiePerAttivita(dettaglio);
+    const strategieDaUsare =
+      strategieSelezionate.length > 0 ? strategieSelezionate : this.strategie;
+
     let conformeLocale = true;
     let messaggioFeedbackLocale: string | undefined;
 
-    for (const strategia of this.strategie) {
+    for (const strategia of strategieDaUsare) {
       const esitoStrategia = strategia.valutaConformita(
         params.testoOriginale,
         dettaglio,
@@ -67,32 +72,54 @@ export class GIPControl {
         break;
       }
     }
-    if (conformeLocale) {
-      try {
-        const llmResult = await this.llmGateway.valutaConformita({
-          promptText: params.testoOriginale,
-          activityPolicy: {
-            attivitaId: dettaglio.attivitaId,
-            policyIds: dettaglio.policyList.map((p) => p.id),
-          },
-        });
 
-        if (llmResult && llmResult.compliant) {
-          const res = await this.interactionRepo.tracciaInterazioneAI({
-            elaboratoId: params.elaboratoId,
-            servizioAI: params.servizioAI ?? 'ChatGPT',
-            esitoInterazione: EsitoInterazione.CONFORME,
-            sceltaSocratica: null,
-            testoOriginale: params.testoOriginale,
-          });
-          return {
-            conforme: true,
-            esitoInterazione: EsitoInterazione.CONFORME,
-            suggerimentoSocratico: null,
-            registroId: res.registroId,
-            reportId: res.reportId,
-          };
-        } else {
+    try {
+      const llmResult = await this.llmGateway.valutaConformita({
+        promptText: params.testoOriginale,
+        activityPolicy: {
+          attivitaId: dettaglio.attivitaId,
+          policyIds: dettaglio.policyList.map((p) => p.id),
+        },
+      });
+
+      if (conformeLocale && llmResult && llmResult.compliant) {
+        const res = await this.interactionRepo.tracciaInterazioneAI({
+          elaboratoId: params.elaboratoId,
+          servizioAI: params.servizioAI ?? 'ChatGPT',
+          esitoInterazione: EsitoInterazione.CONFORME,
+          sceltaSocratica: null,
+          testoOriginale: params.testoOriginale,
+        });
+        return {
+          conforme: true,
+          esitoInterazione: EsitoInterazione.CONFORME,
+          suggerimentoSocratico: null,
+          registroId: res.registroId,
+          reportId: res.reportId,
+        };
+      } else {
+        const res = await this.interactionRepo.tracciaInterazioneAI({
+          elaboratoId: params.elaboratoId,
+          servizioAI: params.servizioAI ?? 'ChatGPT',
+          esitoInterazione: EsitoInterazione.NON_CONFORME_IGNORATO,
+          sceltaSocratica: SceltaSocratica.IGNORA_E_PROCEDI,
+          testoOriginale: params.testoOriginale,
+        });
+        return {
+          conforme: false,
+          esitoInterazione: EsitoInterazione.NON_CONFORME_IGNORATO,
+          suggerimentoSocratico:
+            llmResult?.socraticSuggestion?.testoSuggerimento ||
+            llmResult?.feedbackMessage ||
+            messaggioFeedbackLocale ||
+            'Riformula il prompt secondo i criteri pedagogici.',
+          registroId: res.registroId,
+          reportId: res.reportId,
+        };
+      }
+    } catch (err) {
+      if (err instanceof LLMGatewayError || err instanceof Error) {
+        if (!conformeLocale) {
           const res = await this.interactionRepo.tracciaInterazioneAI({
             elaboratoId: params.elaboratoId,
             servizioAI: params.servizioAI ?? 'ChatGPT',
@@ -104,49 +131,28 @@ export class GIPControl {
             conforme: false,
             esitoInterazione: EsitoInterazione.NON_CONFORME_IGNORATO,
             suggerimentoSocratico:
-              llmResult?.socraticSuggestion?.testoSuggerimento ||
-              llmResult?.feedbackMessage ||
-              'Riformula il prompt secondo i criteri pedagogici.',
+              messaggioFeedbackLocale ||
+              'Prompt non conforme alle policy didattiche.',
             registroId: res.registroId,
             reportId: res.reportId,
           };
         }
-      } catch (err) {
-        if (err instanceof LLMGatewayError || err instanceof Error) {
-          const res = await this.interactionRepo.tracciaInterazioneAI({
-            elaboratoId: params.elaboratoId,
-            servizioAI: params.servizioAI ?? 'ChatGPT',
-            esitoInterazione: EsitoInterazione.SBLOCCATO_ANOMALIA,
-            sceltaSocratica: null,
-            testoOriginale: params.testoOriginale,
-          });
-          return {
-            conforme: true,
-            esitoInterazione: EsitoInterazione.SBLOCCATO_ANOMALIA,
-            suggerimentoSocratico: null,
-            registroId: res.registroId,
-            reportId: res.reportId,
-          };
-        }
-        throw err;
+        const res = await this.interactionRepo.tracciaInterazioneAI({
+          elaboratoId: params.elaboratoId,
+          servizioAI: params.servizioAI ?? 'ChatGPT',
+          esitoInterazione: EsitoInterazione.SBLOCCATO_ANOMALIA,
+          sceltaSocratica: null,
+          testoOriginale: params.testoOriginale,
+        });
+        return {
+          conforme: true,
+          esitoInterazione: EsitoInterazione.SBLOCCATO_ANOMALIA,
+          suggerimentoSocratico: null,
+          registroId: res.registroId,
+          reportId: res.reportId,
+        };
       }
-    } else {
-      const res = await this.interactionRepo.tracciaInterazioneAI({
-        elaboratoId: params.elaboratoId,
-        servizioAI: params.servizioAI ?? 'ChatGPT',
-        esitoInterazione: EsitoInterazione.NON_CONFORME_IGNORATO,
-        sceltaSocratica: SceltaSocratica.IGNORA_E_PROCEDI,
-        testoOriginale: params.testoOriginale,
-      });
-      return {
-        conforme: false,
-        esitoInterazione: EsitoInterazione.NON_CONFORME_IGNORATO,
-        suggerimentoSocratico:
-          messaggioFeedbackLocale ||
-          'Prompt non conforme alle policy didattiche.',
-        registroId: res.registroId,
-        reportId: res.reportId,
-      };
+      throw err;
     }
   }
 
