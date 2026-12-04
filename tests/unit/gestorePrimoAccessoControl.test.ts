@@ -7,7 +7,7 @@ vi.hoisted(() => {
 
 import { GestorePrimoAccessoControl } from '../../backend/src/control/gestorePrimoAccessoControl';
 import { PrimoAccessoStorage } from '../../backend/src/storage/primoAccessoStorage';
-import { EpsilonEmailService } from '../../backend/src/services/epsilonEmailService';
+import { EpsilonEmailService } from '../../backend/src/storage/emailService';
 
 type AccountWithPin = Awaited<
   ReturnType<PrimoAccessoStorage['findAccountByEmail']>
