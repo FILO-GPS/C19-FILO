@@ -9,6 +9,21 @@ export default function Home() {
           Feedback for Intentional Learning and Ownership
         </p>
         <div className="space-y-4">
+          <div className="p-4 bg-orange-50 rounded-md border border-orange-100">
+            <h2 className="text-md font-semibold text-orange-900 mb-1">
+              Hai già un account?
+            </h2>
+            <p className="text-xs text-orange-700 mb-3">
+              Effettua il login per accedere alla tua area riservata.
+            </p>
+            <Link
+              href="/login"
+              className="inline-block w-full bg-orange-700 text-white py-2 px-4 rounded-md hover:bg-orange-800 transition text-sm font-medium"
+            >
+              Accedi
+            </Link>
+          </div>
+
           <div className="p-4 bg-blue-50 rounded-md border border-blue-100">
             <h2 className="text-md font-semibold text-blue-900 mb-1">
               Sei un Utente Didattico?
