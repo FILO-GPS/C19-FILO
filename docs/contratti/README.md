@@ -42,6 +42,12 @@ Le decisioni specifiche della singola coppia IMP/TST possono essere registrate d
 
 Non introdurre duplicazioni documentali. Le modifiche alle interfacce condivise devono essere concordate con i TM interessati e approvate dai PM.
 
+## Contratti disponibili
+
+- [Contratto Interfacce Condivise — Reportistica Individuale (GRP ↔ GIP / GDE)](./GRP_GIP_GDE_Report_Individuale.md)
+- [Contratto Interfacce Condivise — Autenticazione, Primo Accesso e Gestione Sessioni (UC_GUI_1 e UC_GUI_2)](./GUI_Autenticazione_Primo_Accesso_Login.md)
+
+
 ## Tracciabilità dello Unit Testing
 
 La Category Partition, i test frame, i test case e gli oracoli approvati costituiscono la base per la realizzazione degli Unit Test.
