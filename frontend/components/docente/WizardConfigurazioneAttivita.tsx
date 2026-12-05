@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export interface QuesitoWizard {
   id: string;
@@ -56,6 +57,7 @@ export default function WizardConfigurazioneAttivita({
   onSaveBozza,
   onRilascia,
 }: WizardConfigurazioneAttivitaProps) {
+  const router = useRouter();
   void docenteId;
 
   const [step, setStep] = useState<number>(1);
@@ -113,7 +115,18 @@ export default function WizardConfigurazioneAttivita({
         const res = await fetch(`${baseUrl}/policy`);
         if (res.ok) {
           const data = await res.json();
-          setCatalogoPolicy(data);
+          // Ensure each item has a proper codice ('P01', 'P04', 'P05')
+          const normalized = data.map((item: PolicyItem) => ({
+            ...item,
+            codice:
+              item.codice ||
+              (item.nome?.toLowerCase().includes('validazione')
+                ? 'P01'
+                : item.nome?.toLowerCase().includes('riosservazione')
+                  ? 'P05'
+                  : 'P04'),
+          }));
+          setCatalogoPolicy(normalized);
         }
       } catch (err) {
         console.error('Errore caricamento policy:', err);
@@ -303,7 +316,8 @@ export default function WizardConfigurazioneAttivita({
     }
   };
 
-  const stepNames = ['Info generali', 'Quesiti', 'Policy', 'Preview'];
+  // stepNames unused now
+  void 0;
 
   return (
     <div className="relative max-w-4xl mx-auto">
@@ -312,9 +326,6 @@ export default function WizardConfigurazioneAttivita({
           <h2 className="text-xl font-black text-gray-950">
             {initialData?.id ? 'Modifica attività' : 'Nuova attività'}
           </h2>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Passaggio {step} di 4 · {stepNames[step - 1]}
-          </p>
         </div>
       </div>
 
@@ -1096,10 +1107,10 @@ export default function WizardConfigurazioneAttivita({
               </div>
             </div>
             <h3 className="text-xl font-bold text-[#141E2B] text-center">
-              Sicuro che vuoi annullare?
+              Annullare la creazione dell&apos;attività?
             </h3>
             <p className="text-sm text-gray-500 mt-2 text-center">
-              Le modifiche non salvate andranno perse.
+              I dati inseriti finora non verranno salvati e andranno persi.
             </p>
             <div className="grid grid-cols-2 gap-3 mt-6">
               <button
@@ -1107,17 +1118,17 @@ export default function WizardConfigurazioneAttivita({
                 onClick={() => setShowCancelModal(false)}
                 className="border border-[#2B6CB0] text-[#2B6CB0] rounded-xl py-2.5 font-semibold hover:bg-blue-50 text-center transition text-sm"
               >
-                Continua
+                Continua modifica
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setShowCancelModal(false);
-                  window.history.back();
+                  router.push('/dashboard/docente');
                 }}
                 className="bg-[#B01E3A] text-white rounded-xl py-2.5 font-semibold hover:bg-[#931830] text-center transition text-sm"
               >
-                Annulla attività
+                Conferma annullamento
               </button>
             </div>
           </div>
