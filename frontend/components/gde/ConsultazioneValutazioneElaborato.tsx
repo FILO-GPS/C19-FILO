@@ -43,7 +43,7 @@ export function ConsultazioneValutazioneElaborato({
 
   if (loading) {
     return (
-      <div className="p-8 text-center text-gray-600 bg-white rounded-xl shadow border border-gray-200">
+      <div className="p-8 text-center text-stone-600 bg-white rounded-2xl shadow-sm border border-stone-200">
         Caricamento esito valutazione in corso...
       </div>
     );
@@ -51,11 +51,11 @@ export function ConsultazioneValutazioneElaborato({
 
   if (error) {
     return (
-      <div className="p-6 bg-red-50 text-red-700 rounded-xl shadow border border-red-200">
+      <div className="p-6 bg-red-50 text-red-800 rounded-2xl shadow-sm border border-red-200">
         <h3 className="text-lg font-semibold mb-1">
           Accesso alla valutazione non disponibile
         </h3>
-        <p className="text-sm">{error}</p>
+        <p className="text-sm text-red-700">{error}</p>
       </div>
     );
   }
@@ -65,59 +65,64 @@ export function ConsultazioneValutazioneElaborato({
   }
 
   return (
-    <div className="max-w-3xl mx-auto p-6 bg-white rounded-xl shadow-md border border-gray-200 space-y-6">
-      <div className="border-b pb-4 flex justify-between items-center">
-        <h2 className="text-2xl font-bold text-gray-900">
-          Esito Valutazione Elaborato (RF_GDE_008)
-        </h2>
+    <div className="bg-white rounded-2xl shadow-sm border border-stone-200 p-6 space-y-6">
+      <div className="border-b border-stone-100 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-stone-900">
+            Esito Valutazione Elaborato
+          </h2>
+          <p className="text-xs text-stone-500 mt-0.5">
+            Consultazione ufficiale della valutazione rilasciata dal docente
+          </p>
+        </div>
         <span
           className={`px-3 py-1 text-xs font-semibold rounded-full ${
             valutazione.bozza
-              ? 'bg-amber-100 text-amber-800'
-              : 'bg-green-100 text-green-800'
+              ? 'bg-amber-100 text-amber-800 border border-amber-200'
+              : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
           }`}
         >
           {valutazione.bozza ? 'Bozza' : 'Definitivo'}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-          <span className="block text-xs font-medium text-gray-500 uppercase">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-stone-50 p-4 rounded-xl border border-stone-200">
+          <span className="block text-xs font-medium text-stone-500 uppercase tracking-wider">
             Voto Finale
           </span>
-          <span className="block text-3xl font-bold text-blue-600 mt-1">
+          <span className="block text-3xl font-bold text-orange-700 mt-1">
             {valutazione.votoFinale !== null &&
             valutazione.votoFinale !== undefined
               ? valutazione.votoFinale.toFixed(2)
               : 'N.D.'}
-            <span className="text-lg text-gray-400 font-normal"> / 10</span>
+            <span className="text-lg text-stone-400 font-normal"> / 10</span>
           </span>
         </div>
 
-        <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-          <span className="block text-xs font-medium text-gray-500 uppercase">
+        <div className="bg-stone-50 p-4 rounded-xl border border-stone-200">
+          <span className="block text-xs font-medium text-stone-500 uppercase tracking-wider">
             Stato Elaborato
           </span>
-          <span className="block text-lg font-semibold text-gray-800 mt-1">
+          <span className="block text-lg font-semibold text-stone-800 mt-1">
             {valutazione.statoElaborato}
           </span>
         </div>
       </div>
 
       {valutazione.commentoEsplicativo && (
-        <div className="p-4 bg-gray-50 rounded-lg border border-gray-200 space-y-1">
-          <h4 className="text-sm font-semibold text-gray-700">
+        <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 space-y-1.5">
+          <h4 className="text-sm font-semibold text-stone-800">
             Commento Esplicativo del Docente
           </h4>
-          <p className="text-sm text-gray-800 leading-relaxed">
+          <p className="text-sm text-stone-700 leading-relaxed">
             {valutazione.commentoEsplicativo}
           </p>
         </div>
       )}
 
       {valutazione.analisiAI && (
-        <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 space-y-1">
+        <div className="p-4 bg-blue-50/70 rounded-xl border border-blue-200 space-y-1.5">
           <h4 className="text-sm font-semibold text-blue-900">
             Analisi sull&apos;uso dell&apos;Intelligenza Artificiale
           </h4>
@@ -128,11 +133,11 @@ export function ConsultazioneValutazioneElaborato({
       )}
 
       {valutazione.correzioni && (
-        <div className="p-4 bg-gray-50 rounded-lg border border-gray-200 space-y-1">
-          <h4 className="text-sm font-semibold text-gray-700">
+        <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 space-y-1.5">
+          <h4 className="text-sm font-semibold text-stone-800">
             Correzioni Puntuali
           </h4>
-          <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
+          <p className="text-sm text-stone-700 leading-relaxed whitespace-pre-wrap font-mono text-xs bg-white p-3 rounded-lg border border-stone-200">
             {valutazione.correzioni}
           </p>
         </div>
