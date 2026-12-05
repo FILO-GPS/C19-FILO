@@ -1,5 +1,8 @@
 export * from '../generated/prisma/client';
 
+export * from './gip';
+export * from './interaction-repository';
+
 export const VINCOLI_DOMINIO = {
   PIN_LENGTH: 6,
   PIN_REGEX: /^\d{6}$/,
