@@ -44,15 +44,11 @@ export async function richiediAutenticazione(
     throw new AuthError('Token di sessione mancante', 401);
   }
 
-  try {
-    const res = await gestoreAutenticazioneControl.verificaSessione(token);
-    if (!res.valido || !res.utente) {
-      throw new AuthError('Sessione non valida o scaduta', 401);
-    }
-    return res.utente;
-  } catch {
-    throw new AuthError('Autenticazione fallita', 401);
+  const res = await gestoreAutenticazioneControl.verificaSessione(token);
+  if (!res.valido || !res.utente) {
+    throw new AuthError('Sessione non valida o scaduta', 401);
   }
+  return res.utente;
 }
 
 export async function richiediRuolo(

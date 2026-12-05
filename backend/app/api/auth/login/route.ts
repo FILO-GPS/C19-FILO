@@ -12,23 +12,32 @@ export function OPTIONS(request: NextRequest): NextResponse {
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const corsHeaders = getCorsHeaders(request);
 
+  let body: unknown;
   try {
-    const body: unknown = await request.json();
-    const email =
-      typeof body === 'object' &&
-      body !== null &&
-      'email' in body &&
-      typeof body.email === 'string'
-        ? body.email
-        : '';
-    const password =
-      typeof body === 'object' &&
-      body !== null &&
-      'password' in body &&
-      typeof body.password === 'string'
-        ? body.password
-        : '';
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { success: false, message: 'Richiesta JSON non valida' },
+      { status: 400, headers: corsHeaders },
+    );
+  }
 
+  const email =
+    typeof body === 'object' &&
+    body !== null &&
+    'email' in body &&
+    typeof body.email === 'string'
+      ? body.email
+      : '';
+  const password =
+    typeof body === 'object' &&
+    body !== null &&
+    'password' in body &&
+    typeof body.password === 'string'
+      ? body.password
+      : '';
+
+  try {
     const result = await gestoreAutenticazioneControl.effettuaLogin(
       email,
       password,
@@ -53,11 +62,25 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     return response;
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : 'Credenziali non valide';
-    const status = message === 'Compila questo campo' ? 400 : 401;
+    const message = error instanceof Error ? error.message : '';
+    let status = 500;
+    let clientMessage = 'Errore interno del server';
+
+    if (
+      message === 'Compila questo campo' ||
+      message === 'Formato e-mail non valido' ||
+      message === 'La password deve contenere almeno 8 caratteri' ||
+      message === 'La password non può superare i 64 caratteri'
+    ) {
+      status = 400;
+      clientMessage = message;
+    } else if (message === 'Credenziali non valide') {
+      status = 401;
+      clientMessage = message;
+    }
+
     return NextResponse.json(
-      { success: false, message },
+      { success: false, message: clientMessage },
       { status, headers: corsHeaders },
     );
   }
