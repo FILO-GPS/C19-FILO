@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ReportIndividualePanel } from '../report/ReportIndividualePanel';
-import { salvaValutazione } from '../../lib/api/valutazione';
+import { fetchValutazione, salvaValutazione } from '../../lib/api/valutazione';
 import type { RisultatoValutazioneDTO } from '../../../backend/src/control/valutazione.control';
 
 interface FormValutazioneElaboratoProps {
@@ -22,6 +22,33 @@ export function FormValutazioneElaborato({
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetchValutazione(elaboratoId)
+      .then((data) => {
+        if (!isMounted || !data) return;
+        if (data.votoFinale !== null && data.votoFinale !== undefined) {
+          setVotoFinale(String(data.votoFinale));
+        }
+        if (data.commentoEsplicativo) {
+          setCommentoEsplicativo(data.commentoEsplicativo);
+        }
+        if (data.analisiAI) {
+          setAnalisiAI(data.analisiAI);
+        }
+        if (data.correzioni) {
+          setCorrezioni(data.correzioni);
+        }
+      })
+      .catch(() => {
+        // Nessuna valutazione o bozza precedente presente
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [elaboratoId]);
 
   const handleSave = async (isBozza: boolean) => {
     setError(null);
@@ -60,14 +87,26 @@ export function FormValutazioneElaborato({
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto p-6">
-      <div className="bg-white p-6 rounded-xl shadow border border-gray-200">
-        <h2 className="text-xl font-bold mb-4">
+      <div className="bg-white p-6 rounded-xl shadow border border-gray-200 space-y-4">
+        <h2 className="text-xl font-bold">
           Report AI (Obbligatorio RF_GRP_004)
         </h2>
         <ReportIndividualePanel
           elaboratoId={elaboratoId}
           onReportVisualizzato={() => setReportVisualizzato(true)}
         />
+        <label className="flex items-center gap-2 pt-2 border-t text-sm text-gray-700 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={reportVisualizzato}
+            onChange={(e) => setReportVisualizzato(e.target.checked)}
+            className="h-4 w-4 rounded border-gray-300"
+          />
+          <span>
+            Confermo di aver preso visione del Report AI dello studente
+            (RF_GRP_004)
+          </span>
+        </label>
       </div>
 
       <div className="bg-white p-6 rounded-xl shadow border border-gray-200 space-y-4">

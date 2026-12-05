@@ -21,6 +21,7 @@ export async function fetchValutazione(
     {
       method: 'GET',
       headers,
+      credentials: 'include',
     },
   );
 
@@ -53,6 +54,7 @@ export async function salvaValutazione(
     {
       method: 'POST',
       headers,
+      credentials: 'include',
       body: JSON.stringify(payload),
     },
   );
