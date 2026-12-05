@@ -29,93 +29,133 @@ export class AlertSocraticoForm {
       <style>
         .overlay {
           background: #ffffff;
-          border: 1px solid #e5e7eb;
-          border-radius: 12px;
-          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-          padding: 20px;
+          border: 1.5px solid #e6a887;
+          border-radius: 16px;
+          box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+          padding: 24px;
           width: 380px;
           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
           color: #1f2937;
+          position: relative;
+          overflow: hidden;
+          box-sizing: border-box;
+        }
+        .ribbon-bg {
+          position: absolute;
+          bottom: 0;
+          right: 0;
+          width: 140px;
+          height: 100px;
+          pointer-events: none;
+          opacity: 0.15;
+          z-index: 0;
+        }
+        .content-inner {
+          position: relative;
+          z-index: 1;
+        }
+        .header-logo {
+          text-align: center;
+          margin-bottom: 8px;
+        }
+        .logo-text {
+          font-family: Georgia, serif;
+          font-style: italic;
+          font-size: 24px;
+          font-weight: 700;
+          color: #c85a32;
+          margin: 0;
+          letter-spacing: -0.5px;
         }
         h3 {
-          margin: 0 0 12px 0;
+          margin: 0 0 16px 0;
           font-size: 16px;
           font-weight: 600;
-          color: #b91c1c;
+          color: #1f2937;
+          text-align: center;
         }
         .suggestion-box {
-          background: #fef2f2;
-          border-left: 4px solid #dc2626;
-          padding: 12px;
-          margin-bottom: 16px;
-          border-radius: 4px;
-          font-size: 14px;
+          background: #eef4fb;
+          border-radius: 10px;
+          padding: 14px 16px;
+          margin-bottom: 20px;
+          box-sizing: border-box;
+        }
+        .suggestion-label {
+          font-size: 13px;
+          font-weight: 700;
+          color: #35699e;
+          margin-bottom: 6px;
+          display: block;
+        }
+        .suggestion-text {
+          font-size: 13.5px;
+          color: #374151;
           line-height: 1.5;
+          margin: 0;
+          text-align: left;
         }
         .actions {
           display: flex;
-          flex-direction: column;
-          gap: 8px;
+          gap: 12px;
+          align-items: stretch;
         }
         button {
           padding: 10px 14px;
-          border-radius: 6px;
-          font-size: 13px;
+          border-radius: 8px;
+          font-size: 14px;
           font-weight: 500;
           cursor: pointer;
           border: 1px solid transparent;
-          transition: background 0.2s;
-          text-align: center;
+          transition: background 0.2s, opacity 0.2s;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-sizing: border-box;
         }
-        .btn-accept {
-          background: #2563eb;
-          color: white;
-        }
-        .btn-accept:hover {
-          background: #1d4ed8;
+        button:hover {
+          opacity: 0.92;
         }
         .btn-ignore {
-          background: #f3f4f6;
-          color: #374151;
-          border-color: #d1d5db;
-        }
-        .btn-ignore:hover {
-          background: #e5e7eb;
+          background: #9b2c2c;
+          color: #ffffff;
+          min-width: 56px;
+          font-size: 16px;
+          font-weight: 700;
         }
         .btn-reform {
-          background: #10b981;
-          color: white;
-        }
-        .btn-reform:hover {
-          background: #059669;
-        }
-        textarea {
-          width: 100%;
-          padding: 8px;
+          background: #ffffff;
           border: 1px solid #d1d5db;
-          border-radius: 4px;
-          margin-top: 8px;
-          font-family: inherit;
-          font-size: 13px;
-          box-sizing: border-box;
-          resize: vertical;
+          color: #374151;
+          flex: 1;
+          font-weight: 500;
+        }
+        .btn-accept {
+          background: #1e7e58;
+          color: #ffffff;
+          min-width: 56px;
+          font-size: 16px;
+          font-weight: 700;
         }
       </style>
       <div class="overlay">
-        <h3>Interazione non conforme alle policy</h3>
-        <div class="suggestion-box">
-          <strong>Suggerimento socratico:</strong>
-          <p style="margin: 6px 0 0 0;">${suggerimento || 'Riformula il prompt per promuovere l’apprendimento autonomo.'}</p>
-        </div>
-        <div id="reform-container" style="display: none; margin-bottom: 12px;">
-          <label style="font-size: 12px; font-weight: 500; display: block; margin-bottom: 4px;">Inserisci il tuo prompt riformulato:</label>
-          <textarea id="reform-input" rows="3" placeholder="Scrivi qui la tua riformulazione..."></textarea>
-          <button id="btn-submit-reform" class="btn-reform" style="width: 100%; margin-top: 8px;">Invia riformulato</button>
-        </div>
-        <div class="actions" id="main-actions">
-          <button id="btn-accept" class="btn-accept">Accetta suggerimento</button>
-          <button id="btn-reform-toggle" class="btn-reform">Riformula tu</button>
-          <button id="btn-ignore" class="btn-ignore">Ignora e procedi</button>
+        <svg class="ribbon-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path d="M0,100 C40,90 70,70 100,30 L100,100 Z" fill="#e86f3a" />
+        </svg>
+        <div class="content-inner">
+          <div class="header-logo">
+            <h2 class="logo-text">Filo</h2>
+          </div>
+          <h3>Interazione non conforme alle policy</h3>
+          <div class="suggestion-box">
+            <span class="suggestion-label">Suggerimento: interazione conforme alle policy</span>
+            <p class="suggestion-text">${suggerimento || 'Riformula il prompt per promuovere l’apprendimento autonomo.'}</p>
+          </div>
+          <div class="actions">
+            <button id="btn-ignore" class="btn-ignore" title="Ignora e procedi" aria-label="Ignora e procedi">&#x2715;</button>
+            <button id="btn-reform-toggle" class="btn-reform">Riformula tu</button>
+            <button id="btn-accept" class="btn-accept" title="Accetta suggerimento" aria-label="Accetta suggerimento">&#x2713;</button>
+          </div>
         </div>
       </div>
     `;
@@ -123,12 +163,6 @@ export class AlertSocraticoForm {
     const btnAccept = this.shadowRoot.getElementById('btn-accept');
     const btnIgnore = this.shadowRoot.getElementById('btn-ignore');
     const btnReformToggle = this.shadowRoot.getElementById('btn-reform-toggle');
-    const reformContainer = this.shadowRoot.getElementById('reform-container');
-    const mainActions = this.shadowRoot.getElementById('main-actions');
-    const btnSubmitReform = this.shadowRoot.getElementById('btn-submit-reform');
-    const reformInput = this.shadowRoot.getElementById(
-      'reform-input',
-    ) as HTMLTextAreaElement;
 
     btnAccept?.addEventListener('click', () => {
       this.chiudi();
@@ -141,17 +175,8 @@ export class AlertSocraticoForm {
     });
 
     btnReformToggle?.addEventListener('click', () => {
-      if (mainActions) mainActions.style.display = 'none';
-      if (reformContainer) reformContainer.style.display = 'block';
-      reformInput?.focus();
-    });
-
-    btnSubmitReform?.addEventListener('click', () => {
-      const testoRif = reformInput?.value?.trim();
-      if (testoRif) {
-        this.chiudi();
-        onScelta('RIFORMULA_TU', testoRif);
-      }
+      this.chiudi();
+      onScelta('RIFORMULA_TU');
     });
 
     this.container.style.display = 'block';

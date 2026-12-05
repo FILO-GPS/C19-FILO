@@ -11,6 +11,7 @@ export class ChatGPTWebAdapter implements GenAIPlatformAdapter {
   private bypassAttivo = false;
   private ultimoTestoIntercettato = '';
   private currentCallback: PromptSubmitCallback | null = null;
+  private currentSubmitCallbackWrapper: PromptSubmitCallback | null = null;
 
   constructor(domContext?: ChatGPTDOMContext) {
     this.domContext = domContext || new DefaultChatGPTDOMContext();
@@ -18,7 +19,7 @@ export class ChatGPTWebAdapter implements GenAIPlatformAdapter {
 
   public registraListenerInvio(callback: PromptSubmitCallback): void {
     this.currentCallback = callback;
-    this.domContext.addSubmitListener(async (testo) => {
+    const wrapper: PromptSubmitCallback = async (testo) => {
       if (this.bypassAttivo) {
         return;
       }
@@ -32,7 +33,9 @@ export class ChatGPTWebAdapter implements GenAIPlatformAdapter {
       } catch {
         this.sbloccaInvioOriginale();
       }
-    });
+    };
+    this.currentSubmitCallbackWrapper = wrapper;
+    this.domContext.addSubmitListener(wrapper);
   }
 
   public estraiTestoPrompt(): string {
@@ -48,24 +51,36 @@ export class ChatGPTWebAdapter implements GenAIPlatformAdapter {
     this.invioSospeso = false;
     this.domContext.setText(nuovoTesto);
     this.bypassAttivo = true;
+    if (this.currentSubmitCallbackWrapper) {
+      this.domContext.removeSubmitListener(this.currentSubmitCallbackWrapper);
+    }
     try {
       this.domContext.triggerSubmit();
     } finally {
       setTimeout(() => {
+        if (this.currentSubmitCallbackWrapper) {
+          this.domContext.addSubmitListener(this.currentSubmitCallbackWrapper);
+        }
         this.bypassAttivo = false;
-      }, 300);
+      }, 250);
     }
   }
 
   public sbloccaInvioOriginale(): void {
     this.invioSospeso = false;
     this.bypassAttivo = true;
+    if (this.currentSubmitCallbackWrapper) {
+      this.domContext.removeSubmitListener(this.currentSubmitCallbackWrapper);
+    }
     try {
       this.domContext.triggerSubmit();
     } finally {
       setTimeout(() => {
+        if (this.currentSubmitCallbackWrapper) {
+          this.domContext.addSubmitListener(this.currentSubmitCallbackWrapper);
+        }
         this.bypassAttivo = false;
-      }, 300);
+      }, 250);
     }
   }
 
@@ -73,11 +88,15 @@ export class ChatGPTWebAdapter implements GenAIPlatformAdapter {
     this.invioSospeso = false;
     this.bypassAttivo = false;
     this.ultimoTestoIntercettato = '';
+    this.domContext.setText('');
   }
 
   public rimuoviListener(): void {
+    if (this.currentSubmitCallbackWrapper) {
+      this.domContext.removeSubmitListener(this.currentSubmitCallbackWrapper);
+      this.currentSubmitCallbackWrapper = null;
+    }
     if (this.currentCallback) {
-      this.domContext.removeSubmitListener(this.currentCallback);
       this.currentCallback = null;
     }
   }

@@ -10,7 +10,10 @@ export interface ChatGPTDOMContext {
 }
 
 export class DefaultChatGPTDOMContext implements ChatGPTDOMContext {
-  private listeners: Map<PromptSubmitCallback, (e: Event) => void> = new Map();
+  private listeners: Map<
+    PromptSubmitCallback,
+    { keydownHandler: (e: Event) => void; clickHandler: (e: Event) => void }
+  > = new Map();
 
   public findTextArea(): HTMLTextAreaElement | HTMLElement | null {
     return (
@@ -48,35 +51,44 @@ export class DefaultChatGPTDOMContext implements ChatGPTDOMContext {
       }
     };
 
-    const textarea = this.findTextArea();
-    if (textarea) {
-      textarea.addEventListener(
-        'keydown',
-        (e: Event) => {
-          const ke = e as KeyboardEvent;
-          if (ke.key === 'Enter' && !ke.shiftKey) {
-            handler(ke);
-          }
-        },
-        true,
-      );
-    }
+    const keydownHandler = (e: Event) => {
+      const ke = e as KeyboardEvent;
+      if (ke.key === 'Enter' && !ke.shiftKey && !ke.isComposing) {
+        const target = ke.target as HTMLElement | null;
+        if (
+          target &&
+          target.closest(
+            '#prompt-textarea, textarea, div[contenteditable="true"]',
+          )
+        ) {
+          handler(ke);
+        }
+      }
+    };
 
-    const submitBtn = this.findSubmitButton();
-    if (submitBtn) {
-      submitBtn.addEventListener('click', handler, true);
-    }
+    const clickHandler = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        target.closest(
+          'button[data-testid="send-button"], button[aria-label*="Invia"], button[aria-label*="Send"], form button[type="submit"]',
+        )
+      ) {
+        handler(e);
+      }
+    };
 
-    this.listeners.set(callback, handler);
+    document.addEventListener('keydown', keydownHandler, true);
+    document.addEventListener('click', clickHandler, true);
+
+    this.listeners.set(callback, { keydownHandler, clickHandler });
   }
 
   public removeSubmitListener(callback: PromptSubmitCallback): void {
-    const handler = this.listeners.get(callback);
-    if (handler) {
-      const submitBtn = this.findSubmitButton();
-      if (submitBtn) {
-        submitBtn.removeEventListener('click', handler, true);
-      }
+    const handlers = this.listeners.get(callback);
+    if (handlers) {
+      document.removeEventListener('keydown', handlers.keydownHandler, true);
+      document.removeEventListener('click', handlers.clickHandler, true);
       this.listeners.delete(callback);
     }
   }
@@ -85,32 +97,93 @@ export class DefaultChatGPTDOMContext implements ChatGPTDOMContext {
     const textarea = this.findTextArea();
     if (textarea) {
       if ('value' in textarea) {
-        (textarea as HTMLTextAreaElement).value = text;
-        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        if (text === '') {
+          const nativeSetter = Object.getOwnPropertyDescriptor(
+            HTMLTextAreaElement.prototype,
+            'value',
+          )?.set;
+          if (nativeSetter) {
+            nativeSetter.call(textarea, '');
+          } else {
+            (textarea as HTMLTextAreaElement).value = '';
+          }
+          textarea.focus();
+          textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        } else {
+          const nativeSetter = Object.getOwnPropertyDescriptor(
+            HTMLTextAreaElement.prototype,
+            'value',
+          )?.set;
+          if (nativeSetter) {
+            nativeSetter.call(textarea, text);
+          } else {
+            (textarea as HTMLTextAreaElement).value = text;
+          }
+          textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        }
       } else {
-        textarea.textContent = text;
-        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        textarea.focus();
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(textarea);
+        if (selection) {
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+        let inserted = false;
+        try {
+          if (text === '') {
+            inserted =
+              typeof document.execCommand === 'function' &&
+              document.execCommand('delete', false);
+          } else {
+            inserted =
+              typeof document.execCommand === 'function' &&
+              document.execCommand('insertText', false, text);
+          }
+        } catch {
+          inserted = false;
+        }
+        if (!inserted || text === '') {
+          textarea.innerHTML = '';
+          if (text !== '') {
+            const p = document.createElement('p');
+            p.textContent = text;
+            textarea.appendChild(p);
+          }
+          textarea.dispatchEvent(
+            new InputEvent('input', {
+              bubbles: true,
+              inputType: text === '' ? 'deleteContentBackward' : 'insertText',
+              data: text,
+            }),
+          );
+        }
       }
     }
   }
 
   public triggerSubmit(): void {
-    const submitBtn = this.findSubmitButton();
-    if (submitBtn) {
-      submitBtn.click();
-    } else {
-      const textarea = this.findTextArea();
-      if (textarea) {
-        const enterEvent = new KeyboardEvent('keydown', {
-          key: 'Enter',
-          code: 'Enter',
-          keyCode: 13,
-          which: 13,
-          bubbles: true,
-          cancelable: true,
-        });
-        textarea.dispatchEvent(enterEvent);
+    const doSubmit = () => {
+      const submitBtn = this.findSubmitButton();
+      if (submitBtn) {
+        submitBtn.click();
+      } else {
+        const textarea = this.findTextArea();
+        if (textarea) {
+          const enterEvent = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            code: 'Enter',
+            keyCode: 13,
+            which: 13,
+            bubbles: true,
+            cancelable: true,
+          });
+          textarea.dispatchEvent(enterEvent);
+        }
       }
-    }
+    };
+
+    setTimeout(doSubmit, 60);
   }
 }
