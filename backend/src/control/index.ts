@@ -23,6 +23,8 @@ export {
 };
 export type { UtenteAutenticatoDTO, LoginResult, SessioneVerificaResult };
 
+export { gipControl, GIPControl } from './gip.control';
+
 export {
   reportControl,
   ReportControl,
