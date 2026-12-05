@@ -1,3 +1,4 @@
+export * from './policy-strategy';
 import {
   gestoreAutenticazioneControl,
   GestoreAutenticazioneControl,
