@@ -48,6 +48,7 @@ interface WizardConfigurazioneAttivitaProps {
   onRilascia: (
     id: string,
   ) => Promise<{ id: string; pubblicata: boolean; pinSblocco: string }>;
+  onAulaChange?: (aulaId: string) => void;
 }
 
 export default function WizardConfigurazioneAttivita({
@@ -55,10 +56,11 @@ export default function WizardConfigurazioneAttivita({
   auleDisponibili,
   initialData,
   onSaveBozza,
-  onRilascia,
+  onAulaChange,
 }: WizardConfigurazioneAttivitaProps) {
   const router = useRouter();
   void docenteId;
+  void onAulaChange;
 
   const [step, setStep] = useState<number>(1);
   const [maxStepReached, setMaxStepReached] = useState<number>(
@@ -98,10 +100,10 @@ export default function WizardConfigurazioneAttivita({
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [savedId, setSavedId] = useState<string | undefined>(initialData?.id);
-  const [pinSbloccoGenerato, setPinSbloccoGenerato] = useState<
-    string | undefined
-  >(initialData?.pinSblocco ?? initialData?.pinAttivita?.codice);
-  const [pubblicata, setPubblicata] = useState<boolean>(
+  const [pinSbloccoGenerato] = useState<string | undefined>(
+    initialData?.pinSblocco ?? initialData?.pinAttivita?.codice,
+  );
+  const [pubblicata] = useState<boolean>(
     initialData?.pubblicata ?? initialData?.stato === 'RILASCIATA',
   );
 
@@ -112,7 +114,19 @@ export default function WizardConfigurazioneAttivita({
       try {
         const baseUrl =
           process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
-        const res = await fetch(`${baseUrl}/policy`);
+        const token =
+          typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+        const res = await fetch(`${baseUrl}/policy`, {
+          method: 'GET',
+          headers,
+          credentials: 'include',
+        });
         if (res.ok) {
           const data = await res.json();
           // Ensure each item has a proper codice ('P01', 'P04', 'P05')
@@ -274,24 +288,7 @@ export default function WizardConfigurazioneAttivita({
     });
   };
 
-  const handleSaveDraft = async () => {
-    setError(null);
-    setLoading(true);
-    try {
-      const payload = { ...formData, aulaVirtualeId: effectiveAulaVirtualeId };
-      const id = await onSaveBozza(payload);
-      setSavedId(id);
-      alert('Bozza salvata con successo.');
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'Errore salvataggio bozza.',
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePublish = async () => {
+  const handleSave = async () => {
     setError(null);
     setLoading(true);
     try {
@@ -301,20 +298,18 @@ export default function WizardConfigurazioneAttivita({
         targetId = await onSaveBozza(payload);
         setSavedId(targetId);
       }
-      const res = await onRilascia(targetId);
-      setPubblicata(true);
-      if (res?.pinSblocco) {
-        setPinSbloccoGenerato(res.pinSblocco);
-      }
       setStep(4);
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Errore rilascio attività.',
+        err instanceof Error ? err.message : 'Errore salvataggio attività.',
       );
     } finally {
       setLoading(false);
     }
   };
+
+  // handlePublish unused now
+  void 0;
 
   // stepNames unused now
   void 0;
@@ -681,24 +676,9 @@ export default function WizardConfigurazioneAttivita({
                       <button
                         type="button"
                         onClick={() => handleQuesitoDeleteClick(qIndex)}
-                        aria-label="Elimina quesito"
-                        title="Elimina quesito"
-                        className="text-red-600 hover:text-red-800 p-1 flex items-center justify-center transition"
+                        className="text-xs font-semibold text-red-600 hover:text-red-700 hover:underline px-2 py-1 rounded"
                       >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                          />
-                        </svg>
+                        Elimina
                       </button>
                     )}
                   </div>
@@ -919,7 +899,7 @@ export default function WizardConfigurazioneAttivita({
         {step === 4 && (
           <div className="space-y-6">
             <h2 className="text-xl font-semibold text-gray-800">
-              Step 4: Anteprima &amp; Rilascio
+              Step 4: Anteprima
             </h2>
             <div className="bg-[#E8F0FA] border border-blue-200 p-6 rounded-2xl space-y-3 text-sm text-gray-800">
               <h3 className="text-lg font-bold text-gray-900">
@@ -929,9 +909,11 @@ export default function WizardConfigurazioneAttivita({
                 Classe{' '}
                 {aulaSelezionata
                   ? `${aulaSelezionata.classe}°${aulaSelezionata.sezione}`
-                  : '5°E'}{' '}
-                · {formData.tempoLimite} minuti · {formData.quesiti.length}{' '}
-                quesiti
+                  : ''}{' '}
+                · {formData.tempoLimite} minuti ·{' '}
+                {formData.quesiti.length === 1
+                  ? '1 quesito'
+                  : `${formData.quesiti.length} quesiti`}
               </p>
               <div className="text-xs text-gray-700 mt-2">
                 <span className="font-semibold">Obiettivi:</span>{' '}
@@ -990,25 +972,29 @@ export default function WizardConfigurazioneAttivita({
               ))}
             </div>
 
-            <div className="flex space-x-4 pt-4 items-center">
-              <button
-                type="button"
-                disabled={loading}
-                onClick={handleSaveDraft}
-                className="px-5 py-2.5 bg-gray-200 text-gray-700 rounded-xl font-medium hover:bg-gray-300 disabled:opacity-50 text-sm transition"
-              >
-                Salva Bozza
-              </button>
-              <button
-                type="button"
-                disabled={loading || isRilasciata}
-                onClick={handlePublish}
-                className="px-6 py-2.5 bg-[#C24E00] text-white rounded-xl font-bold hover:bg-[#A03F00] disabled:opacity-50 text-sm shadow-sm transition"
-              >
-                {isRilasciata
-                  ? 'Attività Già Rilasciata'
-                  : 'Rilascia Attività e Genera PIN'}
-              </button>
+            <div className="bg-gray-50 border border-gray-200 p-4 rounded-xl space-y-2">
+              <h4 className="font-bold text-sm text-gray-900">
+                Policy educative applicate:
+              </h4>
+              {formData.policyCodici.length === 0 ? (
+                <p className="text-xs text-gray-500 italic">
+                  Nessuna policy educativa selezionata.
+                </p>
+              ) : (
+                <ul className="space-y-1">
+                  {formData.policyCodici.map((codice) => {
+                    const matchPolicy = catalogoPolicy.find(
+                      (p) => p.codice === codice,
+                    );
+                    return (
+                      <li key={codice} className="text-xs text-gray-700">
+                        <span className="font-semibold">{codice}</span>
+                        {matchPolicy ? ` - ${matchPolicy.nome}` : ''}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           </div>
         )}
@@ -1049,11 +1035,11 @@ export default function WizardConfigurazioneAttivita({
                 ) : (
                   <button
                     type="button"
-                    disabled={loading || isRilasciata}
-                    onClick={handlePublish}
+                    disabled={loading}
+                    onClick={handleSave}
                     className="px-6 py-2.5 bg-[#C24E00] text-white rounded-xl font-bold hover:bg-[#A03F00] transition text-sm shadow-sm disabled:opacity-50"
                   >
-                    Salva attività
+                    {loading ? 'Salvataggio...' : 'Salva attività'}
                   </button>
                 )}
               </div>
@@ -1124,7 +1110,7 @@ export default function WizardConfigurazioneAttivita({
                 type="button"
                 onClick={() => {
                   setShowCancelModal(false);
-                  router.push('/dashboard/docente');
+                  router.push('/docente/dashboard');
                 }}
                 className="bg-[#B01E3A] text-white rounded-xl py-2.5 font-semibold hover:bg-[#931830] text-center transition text-sm"
               >

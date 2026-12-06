@@ -176,9 +176,6 @@ export default function EditAttivitaPage() {
         <div className="text-xs font-medium text-amber-800 mb-1">
           Dashboard docente · Attività
         </div>
-        <h1 className="text-2xl font-black text-gray-900">
-          Classe virtuale 5°E
-        </h1>
         <p className="text-sm text-gray-600 mt-1">
           Stato attuale: {attivitaData.stato}
         </p>
