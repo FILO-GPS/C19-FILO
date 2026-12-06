@@ -73,10 +73,12 @@ function getBaseUrl(): string {
 
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    const errorBody = await response
+    const errorBody: { error?: string; message?: string } = await response
       .json()
-      .catch(() => ({ error: 'Errore di comunicazione con il server.' }));
-    throw new Error(errorBody.error || `Errore HTTP ${response.status}`);
+      .catch(() => ({ message: 'Errore di comunicazione con il server.' }));
+    throw new Error(
+      errorBody.message || errorBody.error || `Errore HTTP ${response.status}`,
+    );
   }
   return response.json();
 }
@@ -116,7 +118,24 @@ export async function accediAttivita(
     credentials: 'include',
     body: JSON.stringify({ pin }),
   });
-  return handleResponse<SvolgimentoSessioneDTO>(response);
+
+  if (!response.ok) {
+    const errorBody: { error?: string; message?: string } = await response
+      .json()
+      .catch(() => ({}));
+
+    if (response.status === 400 || errorBody.error === 'GDEValidationError') {
+      throw new Error(
+        'Codice PIN non valido. Controlla le 6 cifre fornite dal docente e riprova.',
+      );
+    }
+
+    throw new Error(
+      errorBody.message || 'Impossibile accedere all’attività. Riprova.',
+    );
+  }
+
+  return response.json();
 }
 
 /**

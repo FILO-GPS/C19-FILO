@@ -5,6 +5,7 @@ import {
   GDEContextError,
   GDEStateTransitionError,
 } from '../../../../../src/model';
+import { AuthError, richiediRuolo } from '../../../../../src/control/authGuard';
 
 export const runtime = 'nodejs';
 
@@ -13,30 +14,8 @@ export async function POST(
   { params }: { params: Promise<{ attivitaId: string }> },
 ): Promise<NextResponse> {
   try {
-    const authHeader = request.headers.get('authorization');
-    const cookieHeader = request.headers.get('cookie');
-    const userIdHeader = request.headers.get('x-user-id');
-    const roleHeader = request.headers.get('x-user-role');
-
-    if (!authHeader && !cookieHeader && !userIdHeader) {
-      return NextResponse.json(
-        {
-          error: 'Unauthorized',
-          message: 'Sessione assente, scaduta o non valida.',
-        },
-        { status: 401, headers: { 'Cache-Control': 'no-store' } },
-      );
-    }
-
-    if (!roleHeader || roleHeader !== 'STUDENTE') {
-      return NextResponse.json(
-        {
-          error: 'Forbidden',
-          message: 'Accesso consentito solo agli studenti.',
-        },
-        { status: 403, headers: { 'Cache-Control': 'no-store' } },
-      );
-    }
+    const utente = await richiediRuolo(request, ['STUDENTE']);
+    const studenteId = utente.id;
 
     const { attivitaId } = await params;
 
@@ -81,8 +60,6 @@ export async function POST(
       );
     }
 
-    const studenteId = userIdHeader || 'studente-test-id';
-
     const sessione = await svolgimentoControl.accediAttivitaConPin(
       studenteId,
       attivitaId,
@@ -96,6 +73,15 @@ export async function POST(
       },
     });
   } catch (err: unknown) {
+    if (err instanceof AuthError) {
+      return NextResponse.json(
+        {
+          error: err.status === 401 ? 'Unauthorized' : 'Forbidden',
+          message: err.message,
+        },
+        { status: err.status, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
     if (err instanceof GDEValidationError) {
       return NextResponse.json(
         { error: err.name, message: err.message },

@@ -5,37 +5,14 @@ import {
   GDEContextError,
   GDEStateTransitionError,
 } from '../../../src/model';
+import { AuthError, richiediRuolo } from '../../../src/control/authGuard';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization');
-    const cookieHeader = request.headers.get('cookie');
-    const userIdHeader = request.headers.get('x-user-id');
-    const roleHeader = request.headers.get('x-user-role');
-
-    if (!authHeader && !cookieHeader && !userIdHeader) {
-      return NextResponse.json(
-        {
-          error: 'Unauthorized',
-          message: 'Sessione assente, scaduta o non valida.',
-        },
-        { status: 401, headers: { 'Cache-Control': 'no-store' } },
-      );
-    }
-
-    if (!roleHeader || roleHeader !== 'STUDENTE') {
-      return NextResponse.json(
-        {
-          error: 'Forbidden',
-          message: 'Accesso consentito solo agli studenti.',
-        },
-        { status: 403, headers: { 'Cache-Control': 'no-store' } },
-      );
-    }
-
-    const studenteId = userIdHeader || 'studente-test-id';
+    const utente = await richiediRuolo(request, ['STUDENTE']);
+    const studenteId = utente.id;
 
     const attivita = await svolgimentoControl.listaAttivitaStudente(studenteId);
 
@@ -49,6 +26,15 @@ export async function GET(request: NextRequest) {
       },
     );
   } catch (error: unknown) {
+    if (error instanceof AuthError) {
+      return NextResponse.json(
+        {
+          error: error.status === 401 ? 'Unauthorized' : 'Forbidden',
+          message: error.message,
+        },
+        { status: error.status, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
     if (error instanceof GDEValidationError) {
       return NextResponse.json(
         { error: error.name, message: error.message },

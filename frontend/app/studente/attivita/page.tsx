@@ -29,8 +29,11 @@ export default function AttivitaStudentePage(): React.JSX.Element {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const data = await fetchListaAttivita();
-      setAttivitaList(data);
+      const data = (await fetchListaAttivita()) as unknown as
+        | RiepilogoAttivitaStudenteDTO[]
+        | { attivita?: RiepilogoAttivitaStudenteDTO[] };
+      const list = Array.isArray(data) ? data : (data?.attivita ?? []);
+      setAttivitaList(list);
     } catch (err: unknown) {
       const message =
         err instanceof Error
@@ -46,9 +49,13 @@ export default function AttivitaStudentePage(): React.JSX.Element {
     let active = true;
 
     fetchListaAttivita()
-      .then((data) => {
+      .then((data: unknown) => {
         if (active) {
-          setAttivitaList(data);
+          const raw = data as
+            | RiepilogoAttivitaStudenteDTO[]
+            | { attivita?: RiepilogoAttivitaStudenteDTO[] };
+          const list = Array.isArray(raw) ? raw : (raw?.attivita ?? []);
+          setAttivitaList(list);
         }
       })
       .catch((err: unknown) => {
