@@ -81,12 +81,12 @@
 
 ### Test Case
 
-#### TEST CASE ID: TC_1.1
+#### TEST CASE ID: TC_GUI_4.1.1
 
-| Campo        | Valore      |
-| ------------ | ----------- |
-| TEST CASE ID | TC_1.1      |
-| TEST FRAME   | CC1-CS2-FS1 |
+| Campo        | Valore       |
+| ------------ | ------------ |
+| TEST CASE ID | TC_GUI_4.1.1 |
+| TEST FRAME   | CC1-CS2-FS1  |
 
 ##### Pre-condizione
 
@@ -103,11 +103,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema segnala tramite un messaggio d'errore che il campo obbligatorio Classe non è stato compilato, impedendo di proseguire alla sezione studenti.
 
-#### TEST CASE ID: TC_1.2
+#### TEST CASE ID: TC_GUI_4.1.2
 
 | Campo        | Valore          |
 | ------------ | --------------- |
-| TEST CASE ID | TC_1.2          |
+| TEST CASE ID | TC_GUI_4.1.2    |
 | TEST FRAME   | CC2-FC1-CS2-FS1 |
 
 ##### Pre-condizione
@@ -125,11 +125,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema segnala tramite un messaggio d'errore che il campo Classe non rispetta il formato numerico intero richiesto, impedendo di proseguire alla sezione studenti.
 
-#### TEST CASE ID: TC_1.3
+#### TEST CASE ID: TC_GUI_4.1.3
 
 | Campo        | Valore              |
 | ------------ | ------------------- |
-| TEST CASE ID | TC_1.3              |
+| TEST CASE ID | TC_GUI_4.1.3        |
 | TEST FRAME   | CC2-FC2-IC1-CS2-FS1 |
 
 ##### Pre-condizione
@@ -147,11 +147,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema segnala tramite un messaggio d'errore che il valore del campo Classe non rientra nell'intervallo consentito (1-5), impedendo di proseguire alla sezione studenti.
 
-#### TEST CASE ID: TC_1.4
+#### TEST CASE ID: TC_GUI_4.1.4
 
 | Campo        | Valore              |
 | ------------ | ------------------- |
-| TEST CASE ID | TC_1.4              |
+| TEST CASE ID | TC_GUI_4.1.4        |
 | TEST FRAME   | CC2-FC2-IC5-CS2-FS1 |
 
 ##### Pre-condizione
@@ -169,11 +169,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema segnala tramite un messaggio d'errore che il valore del campo Classe non rientra nell'intervallo consentito (1-5), impedendo di proseguire alla sezione studenti.
 
-#### TEST CASE ID: TC_1.5
+#### TEST CASE ID: TC_GUI_4.1.5
 
 | Campo        | Valore          |
 | ------------ | --------------- |
-| TEST CASE ID | TC_1.5          |
+| TEST CASE ID | TC_GUI_4.1.5    |
 | TEST FRAME   | CC2-FC2-IC2-CS1 |
 
 ##### Pre-condizione
@@ -191,11 +191,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema segnala tramite un messaggio d'errore che il campo obbligatorio Sezione non è stato compilato, impedendo di proseguire alla sezione studenti.
 
-#### TEST CASE ID: TC_1.6
+#### TEST CASE ID: TC_GUI_4.1.6
 
 | Campo        | Valore              |
 | ------------ | ------------------- |
-| TEST CASE ID | TC_1.6              |
+| TEST CASE ID | TC_GUI_4.1.6        |
 | TEST FRAME   | CC2-FC2-IC2-CS2-FS2 |
 
 ##### Pre-condizione
@@ -213,11 +213,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema segnala tramite un messaggio d'errore che il campo Sezione non rispetta il formato alfabetico richiesto, impedendo di proseguire alla sezione studenti.
 
-#### TEST CASE ID: TC_1.7
+#### TEST CASE ID: TC_GUI_4.1.7
 
 | Campo        | Valore              |
 | ------------ | ------------------- |
-| TEST CASE ID | TC_1.7              |
+| TEST CASE ID | TC_GUI_4.1.7        |
 | TEST FRAME   | CC2-FC2-IC2-CS2-FS3 |
 
 ##### Pre-condizione
@@ -235,11 +235,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema segnala tramite un messaggio d'errore che il campo Sezione deve contenere un singolo carattere alfabetico, impedendo di proseguire alla sezione studenti.
 
-#### TEST CASE ID: TC_1.8
+#### TEST CASE ID: TC_GUI_4.1.8
 
 | Campo        | Valore                  |
 | ------------ | ----------------------- |
-| TEST CASE ID | TC_1.8                  |
+| TEST CASE ID | TC_GUI_4.1.8            |
 | TEST FRAME   | CC2-FC2-IC2-CS2-FS1-AV1 |
 
 ##### Pre-condizione
@@ -257,11 +257,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema verifica la presenza dell'aula nel database e segnala tramite un messaggio d'errore che l'aula virtuale 1A esiste già, impedendo di proseguire alla sezione studenti.
 
-#### TEST CASE ID: TC_1.9
+#### TEST CASE ID: TC_GUI_4.1.9
 
 | Campo        | Valore                       |
 | ------------ | ---------------------------- |
-| TEST CASE ID | TC_1.9                       |
+| TEST CASE ID | TC_GUI_4.1.9                 |
 | TEST FRAME   | CC2-FC2-IC2-CS2-FS1-AV2-NES1 |
 
 ##### Pre-condizione
@@ -280,11 +280,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema segnala tramite un messaggio d'errore che non è stata inserita alcuna e-mail studente, impedendo di proseguire alla sezione docenti.
 
-#### TEST CASE ID: TC_1.10
+#### TEST CASE ID: TC_GUI_4.1.10
 
 | Campo        | Valore                            |
 | ------------ | --------------------------------- |
-| TEST CASE ID | TC_1.10                           |
+| TEST CASE ID | TC_GUI_4.1.10                     |
 | TEST FRAME   | CC2-FC2-IC2-CS2-FS1-AV2-NES2-FES2 |
 
 ##### Pre-condizione
@@ -303,11 +303,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema segnala tramite un messaggio d'errore che l'e-mail studente inserita non rispetta il formato nomeutente@dominio, impedendo di proseguire alla sezione docenti.
 
-#### TEST CASE ID: TC_1.11
+#### TEST CASE ID: TC_GUI_4.1.11
 
 | Campo        | Valore                                 |
 | ------------ | -------------------------------------- |
-| TEST CASE ID | TC_1.11                                |
+| TEST CASE ID | TC_GUI_4.1.11                          |
 | TEST FRAME   | CC2-FC2-IC2-CS2-FS1-AV2-NES2-FES1-NED1 |
 
 ##### Pre-condizione
@@ -327,11 +327,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema segnala tramite un messaggio d'errore che non è stata inserita alcuna e-mail docente, impedendo la creazione dell'aula virtuale.
 
-#### TEST CASE ID: TC_1.12
+#### TEST CASE ID: TC_GUI_4.1.12
 
 | Campo        | Valore                                      |
 | ------------ | ------------------------------------------- |
-| TEST CASE ID | TC_1.12                                     |
+| TEST CASE ID | TC_GUI_4.1.12                               |
 | TEST FRAME   | CC2-FC2-IC2-CS2-FS1-AV2-NES2-FES1-NED2-FED2 |
 
 ##### Pre-condizione
@@ -351,12 +351,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema segnala tramite un messaggio d'errore che l'e-mail docente inserita non rispetta il formato nomeutente@dominio, impedendo la creazione dell'aula virtuale.
 
-#### TEST CASE ID: TC_1.13
+#### TEST CASE ID: TC_GUI_4.1.13
 
-| Campo        | Valore  |
-| ------------ | ------- |
-| TEST CASE ID | TC_1.13 |
-| TEST FRAME   | SC2     |
+| Campo        | Valore        |
+| ------------ | ------------- |
+| TEST CASE ID | TC_GUI_4.1.13 |
+| TEST FRAME   | SC2           |
 
 ##### Pre-condizione
 
@@ -373,12 +373,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema rileva l'interruzione della connessione, chiude la sessione corrente e annulla la creazione dell'aula virtuale senza salvare dati nel database.
 
-#### TEST CASE ID: TC_1.14
+#### TEST CASE ID: TC_GUI_4.1.14
 
-| Campo        | Valore  |
-| ------------ | ------- |
-| TEST CASE ID | TC_1.14 |
-| TEST FRAME   | B2      |
+| Campo        | Valore        |
+| ------------ | ------------- |
+| TEST CASE ID | TC_GUI_4.1.14 |
+| TEST FRAME   | B2            |
 
 ##### Pre-condizione
 
@@ -395,11 +395,11 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema chiude la sessione corrente e annulla l'operazione di creazione dell'aula virtuale senza salvare dati parziali nel database.
 
-#### TEST CASE ID: TC_1.15
+#### TEST CASE ID: TC_GUI_4.1.15
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.15                                            |
+| TEST CASE ID | TC_GUI_4.1.15                                      |
 | TEST FRAME   | CC2-FC2-IC2-CS2-FS1-AV2-NES2-FES1-NED2-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -420,11 +420,11 @@ Il Referente d'istituto è autenticato, ha connessione di rete e scheda browser 
 
 Il sistema crea l'aula virtuale 1A nel database associando lo studente e il docente indicati, mostra al Referente il messaggio di conferma e invia la notifica via e-mail agli utenti coinvolti.
 
-#### TEST CASE ID: TC_1.16
+#### TEST CASE ID: TC_GUI_4.1.16
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.16                                            |
+| TEST CASE ID | TC_GUI_4.1.16                                      |
 | TEST FRAME   | CC2-FC2-IC2-CS2-FS1-AV2-NES2-FES1-NED3-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -445,11 +445,11 @@ Il Referente d'istituto è autenticato, ha connessione di rete e scheda browser 
 
 Il sistema crea l'aula virtuale 1B nel database associando lo studente e tutti i docenti indicati, mostra al Referente il messaggio di conferma e invia le notifiche via e-mail agli utenti coinvolti.
 
-#### TEST CASE ID: TC_1.17
+#### TEST CASE ID: TC_GUI_4.1.17
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.17                                            |
+| TEST CASE ID | TC_GUI_4.1.17                                      |
 | TEST FRAME   | CC2-FC2-IC2-CS2-FS1-AV2-NES3-FES1-NED2-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -470,11 +470,11 @@ Il Referente d'istituto è autenticato, ha connessione di rete e scheda browser 
 
 Il sistema crea l'aula virtuale 1C nel database associando tutti gli studenti e il docente indicati, mostra al Referente il messaggio di conferma e invia le notifiche via e-mail agli utenti coinvolti.
 
-#### TEST CASE ID: TC_1.18
+#### TEST CASE ID: TC_GUI_4.1.18
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.18                                            |
+| TEST CASE ID | TC_GUI_4.1.18                                      |
 | TEST FRAME   | CC2-FC2-IC2-CS2-FS1-AV2-NES3-FES1-NED3-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -495,11 +495,11 @@ Il Referente d'istituto è autenticato, ha connessione di rete e scheda browser 
 
 Il sistema crea l'aula virtuale 1D nel database associando tutti gli studenti e tutti i docenti indicati, mostra al Referente il messaggio di conferma e invia le notifiche via e-mail agli utenti coinvolti.
 
-#### TEST CASE ID: TC_1.19
+#### TEST CASE ID: TC_GUI_4.1.19
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.19                                            |
+| TEST CASE ID | TC_GUI_4.1.19                                      |
 | TEST FRAME   | CC2-FC2-IC3-CS2-FS1-AV2-NES2-FES1-NED2-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -520,11 +520,11 @@ Il Referente d'istituto è autenticato, ha connessione di rete e scheda browser 
 
 Il sistema crea l'aula virtuale 3A nel database associando lo studente e il docente indicati, mostra al Referente il messaggio di conferma e invia la notifica via e-mail agli utenti coinvolti.
 
-#### TEST CASE ID: TC_1.20
+#### TEST CASE ID: TC_GUI_4.1.20
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.20                                            |
+| TEST CASE ID | TC_GUI_4.1.20                                      |
 | TEST FRAME   | CC2-FC2-IC3-CS2-FS1-AV2-NES2-FES1-NED3-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -545,11 +545,11 @@ Il Referente d'istituto è autenticato, ha connessione di rete e scheda browser 
 
 Il sistema crea l'aula virtuale 3B nel database associando lo studente e tutti i docenti indicati, mostra al Referente il messaggio di conferma e invia le notifiche via e-mail agli utenti coinvolti.
 
-#### TEST CASE ID: TC_1.21
+#### TEST CASE ID: TC_GUI_4.1.21
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.21                                            |
+| TEST CASE ID | TC_GUI_4.1.21                                      |
 | TEST FRAME   | CC2-FC2-IC3-CS2-FS1-AV2-NES3-FES1-NED2-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -570,11 +570,11 @@ Il Referente d'istituto è autenticato, ha connessione di rete e scheda browser 
 
 Il sistema crea l'aula virtuale 3C nel database associando tutti gli studenti e il docente indicati, mostra al Referente il messaggio di conferma e invia le notifiche via e-mail agli utenti coinvolti.
 
-#### TEST CASE ID: TC_1.22
+#### TEST CASE ID: TC_GUI_4.1.22
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.22                                            |
+| TEST CASE ID | TC_GUI_4.1.22                                      |
 | TEST FRAME   | CC2-FC2-IC3-CS2-FS1-AV2-NES3-FES1-NED3-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -595,11 +595,11 @@ Il Referente d'istituto è autenticato, ha connessione di rete e scheda browser 
 
 Il sistema crea l'aula virtuale 3D nel database associando tutti gli studenti e tutti i docenti indicati, mostra al Referente il messaggio di conferma e invia le notifiche via e-mail agli utenti coinvolti.
 
-#### TEST CASE ID: TC_1.23
+#### TEST CASE ID: TC_GUI_4.1.23
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.23                                            |
+| TEST CASE ID | TC_GUI_4.1.23                                      |
 | TEST FRAME   | CC2-FC2-IC4-CS2-FS1-AV2-NES2-FES1-NED2-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -620,11 +620,11 @@ Il Referente d'istituto è autenticato, ha connessione di rete e scheda browser 
 
 Il sistema crea l'aula virtuale 5A nel database associando lo studente e il docente indicati, mostra al Referente il messaggio di conferma e invia la notifica via e-mail agli utenti coinvolti.
 
-#### TEST CASE ID: TC_1.24
+#### TEST CASE ID: TC_GUI_4.1.24
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.24                                            |
+| TEST CASE ID | TC_GUI_4.1.24                                      |
 | TEST FRAME   | CC2-FC2-IC4-CS2-FS1-AV2-NES2-FES1-NED3-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -645,11 +645,11 @@ Il Referente d'istituto è autenticato, ha connessione di rete e scheda browser 
 
 Il sistema crea l'aula virtuale 5B nel database associando lo studente e tutti i docenti indicati, mostra al Referente il messaggio di conferma e invia le notifiche via e-mail agli utenti coinvolti.
 
-#### TEST CASE ID: TC_1.25
+#### TEST CASE ID: TC_GUI_4.1.25
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.25                                            |
+| TEST CASE ID | TC_GUI_4.1.25                                      |
 | TEST FRAME   | CC2-FC2-IC4-CS2-FS1-AV2-NES3-FES1-NED2-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -670,11 +670,11 @@ Il Referente d'istituto è autenticato, ha connessione di rete e scheda browser 
 
 Il sistema crea l'aula virtuale 5C nel database associando tutti gli studenti e il docente indicati, mostra al Referente il messaggio di conferma e invia le notifiche via e-mail agli utenti coinvolti.
 
-#### TEST CASE ID: TC_1.26
+#### TEST CASE ID: TC_GUI_4.1.26
 
 | Campo        | Valore                                             |
 | ------------ | -------------------------------------------------- |
-| TEST CASE ID | TC_1.26                                            |
+| TEST CASE ID | TC_GUI_4.1.26                                      |
 | TEST FRAME   | CC2-FC2-IC4-CS2-FS1-AV2-NES3-FES1-NED3-FED1-SC1-B1 |
 
 ##### Pre-condizione
@@ -709,15 +709,15 @@ Il sistema crea l'aula virtuale 5D nel database associando tutti gli studenti e 
 | PARAMETRI             | Sezione, confermaAnnullamento     |
 | OGGETTI DELL'AMBIENTE | Stato dati nella sezione corrente |
 
-| CATEGORIE                                                                            | SCELTE                                              |
-| ------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| Sezione: sezione del modulo di creazione in cui il referente richiede l'annullamento | S1: inserimento classe e sezione                    |
-| Sezione: sezione del modulo di creazione in cui il referente richiede l'annullamento | S2: inserimento e-mail studenti                     |
-| Sezione: sezione del modulo di creazione in cui il referente richiede l'annullamento | S3: inserimento e-mail docenti                      |
-| Stato dati nella sezione corrente                                                    | SD1: nessun dato inserito nella sezione corrente    |
-| Stato dati nella sezione corrente                                                    | SD2: almeno un dato inserito nella sezione corrente |
-| confermaAnnullamento: decisione espressa dal referente nell'alert di conferma        | CA1: confermato                                     |
-| confermaAnnullamento: decisione espressa dal referente nell'alert di conferma        | CA2: non confermato                                 |
+| CATEGORIE                                                                   | SCELTE                                              |
+| --------------------------------------------------------------------------- | --------------------------------------------------- |
+| Sezione del modulo di creazione in cui il referente richiede l'annullamento | S1: inserimento classe e sezione                    |
+| Sezione del modulo di creazione in cui il referente richiede l'annullamento | S2: inserimento e-mail studenti                     |
+| Sezione del modulo di creazione in cui il referente richiede l'annullamento | S3: inserimento e-mail docenti                      |
+| Stato dati nella sezione corrente                                           | SD1: nessun dato inserito nella sezione corrente    |
+| Stato dati nella sezione corrente                                           | SD2: almeno un dato inserito nella sezione corrente |
+| Conferma di annullamento creazione                                          | CA1: confermato                                     |
+| Conferma di annullamento creazione                                          | CA2: non confermato                                 |
 
 ### Test Frame e Oracolo
 
@@ -738,12 +738,12 @@ Il sistema crea l'aula virtuale 5D nel database associando tutti gli studenti e 
 
 ### Test Case
 
-#### TEST CASE ID: TC_2.1
+#### TEST CASE ID: TC_GUI_4.2.1
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.1     |
-| TEST FRAME   | S1-SD1-CA1 |
+| Campo        | Valore       |
+| ------------ | ------------ |
+| TEST CASE ID | TC_GUI_4.2.1 |
+| TEST FRAME   | S1-SD1-CA1   |
 
 ##### Pre-condizione
 
@@ -760,12 +760,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema chiude l'alert, annulla la creazione dell'aula senza salvare nulla nel database e segnala al Referente l'avvenuto annullamento.
 
-#### TEST CASE ID: TC_2.2
+#### TEST CASE ID: TC_GUI_4.2.2
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.2     |
-| TEST FRAME   | S1-SD1-CA2 |
+| Campo        | Valore       |
+| ------------ | ------------ |
+| TEST CASE ID | TC_GUI_4.2.2 |
+| TEST FRAME   | S1-SD1-CA2   |
 
 ##### Pre-condizione
 
@@ -782,12 +782,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema chiude l'alert e consente al Referente di proseguire nella schermata di inserimento di classe e sezione con i campi ancora vuoti.
 
-#### TEST CASE ID: TC_2.3
+#### TEST CASE ID: TC_GUI_4.2.3
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.3     |
-| TEST FRAME   | S1-SD2-CA1 |
+| Campo        | Valore       |
+| ------------ | ------------ |
+| TEST CASE ID | TC_GUI_4.2.3 |
+| TEST FRAME   | S1-SD2-CA1   |
 
 ##### Pre-condizione
 
@@ -804,12 +804,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema chiude l'alert, scarta il dato parziale inserito per Classe senza salvare nulla nel database e segnala al Referente l'avvenuto annullamento.
 
-#### TEST CASE ID: TC_2.4
+#### TEST CASE ID: TC_GUI_4.2.4
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.4     |
-| TEST FRAME   | S1-SD2-CA2 |
+| Campo        | Valore       |
+| ------------ | ------------ |
+| TEST CASE ID | TC_GUI_4.2.4 |
+| TEST FRAME   | S1-SD2-CA2   |
 
 ##### Pre-condizione
 
@@ -826,12 +826,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e si t
 
 Il sistema chiude l'alert e consente al Referente di proseguire nella schermata di inserimento di classe e sezione mantenendo il valore "1" già inserito nel campo Classe.
 
-#### TEST CASE ID: TC_2.5
+#### TEST CASE ID: TC_GUI_4.2.5
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.5     |
-| TEST FRAME   | S2-SD1-CA1 |
+| Campo        | Valore       |
+| ------------ | ------------ |
+| TEST CASE ID | TC_GUI_4.2.5 |
+| TEST FRAME   | S2-SD1-CA1   |
 
 ##### Pre-condizione
 
@@ -847,12 +847,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e ha g
 
 Il sistema chiude l'alert, scarta Classe e Sezione inserite nella sezione precedente senza salvare nulla nel database e segnala al Referente l'avvenuto annullamento.
 
-#### TEST CASE ID: TC_2.6
+#### TEST CASE ID: TC_GUI_4.2.6
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.6     |
-| TEST FRAME   | S2-SD1-CA2 |
+| Campo        | Valore       |
+| ------------ | ------------ |
+| TEST CASE ID | TC_GUI_4.2.6 |
+| TEST FRAME   | S2-SD1-CA2   |
 
 ##### Pre-condizione
 
@@ -868,12 +868,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e ha g
 
 Il sistema chiude l'alert e consente al Referente di proseguire nella schermata e-mail studenti mantenendo validi Classe = "1" e Sezione = "A", con i campi relativi agli studenti ancora vuoti.
 
-#### TEST CASE ID: TC_2.7
+#### TEST CASE ID: TC_GUI_4.2.7
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.7     |
-| TEST FRAME   | S2-SD2-CA1 |
+| Campo        | Valore       |
+| ------------ | ------------ |
+| TEST CASE ID | TC_GUI_4.2.7 |
+| TEST FRAME   | S2-SD2-CA1   |
 
 ##### Pre-condizione
 
@@ -889,12 +889,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e ha g
 
 Il sistema chiude l'alert, scarta Classe, Sezione e l'e-mail studente inserita senza salvare nulla nel database e segnala al Referente l'avvenuto annullamento.
 
-#### TEST CASE ID: TC_2.8
+#### TEST CASE ID: TC_GUI_4.2.8
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.8     |
-| TEST FRAME   | S2-SD2-CA2 |
+| Campo        | Valore       |
+| ------------ | ------------ |
+| TEST CASE ID | TC_GUI_4.2.8 |
+| TEST FRAME   | S2-SD2-CA2   |
 
 ##### Pre-condizione
 
@@ -910,12 +910,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e ha g
 
 Il sistema chiude l'alert e consente al Referente di proseguire nella schermata e-mail studenti mantenendo sia Classe = "1" e Sezione = "A" sia l'e-mail "m.rossi@aristotele.edu.it" già inserita.
 
-#### TEST CASE ID: TC_2.9
+#### TEST CASE ID: TC_GUI_4.2.9
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.9     |
-| TEST FRAME   | S3-SD1-CA1 |
+| Campo        | Valore       |
+| ------------ | ------------ |
+| TEST CASE ID | TC_GUI_4.2.9 |
+| TEST FRAME   | S3-SD1-CA1   |
 
 ##### Pre-condizione
 
@@ -931,12 +931,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e ha g
 
 Il sistema chiude l'alert, scarta Classe, Sezione ed e-mail studenti senza creare l'aula nel database né inviare notifiche, e segnala al Referente l'avvenuto annullamento.
 
-#### TEST CASE ID: TC_2.10
+#### TEST CASE ID: TC_GUI_4.2.10
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.10    |
-| TEST FRAME   | S3-SD1-CA2 |
+| Campo        | Valore        |
+| ------------ | ------------- |
+| TEST CASE ID | TC_GUI_4.2.10 |
+| TEST FRAME   | S3-SD1-CA2    |
 
 ##### Pre-condizione
 
@@ -952,12 +952,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e ha g
 
 Il sistema chiude l'alert e consente al Referente di proseguire nella schermata e-mail docenti mantenendo i dati delle due sezioni precedenti, con i campi relativi alle e-mail dei docenti ancora vuoti.
 
-#### TEST CASE ID: TC_2.11
+#### TEST CASE ID: TC_GUI_4.2.11
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.11    |
-| TEST FRAME   | S3-SD2-CA1 |
+| Campo        | Valore        |
+| ------------ | ------------- |
+| TEST CASE ID | TC_GUI_4.2.11 |
+| TEST FRAME   | S3-SD2-CA1    |
 
 ##### Pre-condizione
 
@@ -973,12 +973,12 @@ Il Referente d'istituto è autenticato, ha una connessione di rete attiva e ha g
 
 Il sistema chiude l'alert, scarta tutti i dati inseriti (classe, sezione, studenti e docenti) senza creare l'aula nel database né inviare notifiche, e segnala al Referente l'avvenuto annullamento.
 
-#### TEST CASE ID: TC_2.12
+#### TEST CASE ID: TC_GUI_4.2.12
 
-| Campo        | Valore     |
-| ------------ | ---------- |
-| TEST CASE ID | TC_2.12    |
-| TEST FRAME   | S3-SD2-CA2 |
+| Campo        | Valore        |
+| ------------ | ------------- |
+| TEST CASE ID | TC_GUI_4.2.12 |
+| TEST FRAME   | S3-SD2-CA2    |
 
 ##### Pre-condizione
 
@@ -999,7 +999,7 @@ Il sistema chiude l'alert e consente al Referente di proseguire nella schermata 
 ## Riferimento all'artefatto originale
 
 - Documento: 2026_C19_FILO_TCS.pdf
-- Versione documento: 1.0
-- Sezione/pagine: 1.4
-- Data della conversione: 2026-12-03
+- Versione documento: 1.2
+- Sezione/pagine: 2.1.6, 2.1.17, pp.46-71, 71-78
+- Data della conversione: 2026-12-06
 - Revisore della conversione: Angelo Verolla
