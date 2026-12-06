@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import AppShell from '../../components/layout/AppShell';
 
 interface AulaItem {
@@ -10,12 +11,11 @@ interface AulaItem {
   istituto?: { nome: string };
 }
 
-export default function DocenteLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function DocenteLayoutInner({ children }: { children: React.ReactNode }) {
   const [aule, setAule] = useState<AulaItem[]>([]);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const aulaIdUrl = searchParams.get('aulaId');
 
   useEffect(() => {
     async function loadAuleDynamic() {
@@ -40,7 +40,11 @@ export default function DocenteLayout({
         let docenteId: string | null = null;
         if (sessionRes && sessionRes.ok) {
           const sessionData = await sessionRes.json();
-          docenteId = sessionData?.utente?.id || null;
+          docenteId =
+            sessionData?.utente?.id ||
+            sessionData?.utenteId ||
+            sessionData?.docente?.id ||
+            null;
         }
 
         const url = docenteId
@@ -65,16 +69,56 @@ export default function DocenteLayout({
     loadAuleDynamic();
   }, []);
 
-  const classNavItems = aule.map((a) => ({
-    label: `${a.classe}°${a.sezione}`,
-    href: `/docente/dashboard?aulaId=${a.id}`,
-    icon: 'classe' as const,
-  }));
+  const isAttivita = pathname?.startsWith('/docente/attivita');
+  const isDashboardHome = pathname === '/docente/dashboard' && !aulaIdUrl;
+
+  const classNavItems =
+    aule.length > 0
+      ? aule.map((a, idx) => {
+          const isSelected =
+            (aulaIdUrl && aulaIdUrl === a.id) ||
+            (!aulaIdUrl && isAttivita && idx === 0);
+          return {
+            label: `${a.classe}°${a.sezione}`,
+            href: `/docente/dashboard?aulaId=${a.id}`,
+            icon: 'classe' as const,
+            active: isSelected,
+          };
+        })
+      : [
+          {
+            label: 'Classe',
+            href: '/docente/dashboard',
+            icon: 'classe' as const,
+            active: isAttivita || Boolean(aulaIdUrl),
+          },
+        ];
+
+  const homeActive =
+    isDashboardHome ||
+    (!isAttivita && !aulaIdUrl && pathname === '/docente/dashboard');
 
   const navItems = [
-    { label: 'Home', href: '/docente/dashboard', icon: 'home' as const },
+    {
+      label: 'Home',
+      href: '/docente/dashboard',
+      icon: 'home' as const,
+      active: homeActive,
+    },
     ...classNavItems,
   ];
 
   return <AppShell navItems={navItems}>{children}</AppShell>;
+}
+
+export default function DocenteLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <DocenteLayoutInner>{children}</DocenteLayoutInner>
+    </Suspense>
+  );
 }

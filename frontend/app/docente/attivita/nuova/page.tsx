@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import WizardConfigurazioneAttivita, {
   type AttivitaFormData,
 } from '../../../../components/docente/WizardConfigurazioneAttivita';
@@ -13,8 +13,11 @@ interface AulaItem {
   istituto?: { nome: string };
 }
 
-export default function NuovaAttivitaPage() {
+function NuovaAttivitaContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const aulaIdUrl = searchParams.get('aulaId');
+
   const [docenteId, setDocenteId] = useState<string>('');
   const [aule, setAule] = useState<AulaItem[]>([]);
 
@@ -41,18 +44,19 @@ export default function NuovaAttivitaPage() {
         let currentDocenteId = '';
         if (sessionRes && sessionRes.ok) {
           const sessionData = await sessionRes.json();
-          if (sessionData?.utente?.id) {
-            currentDocenteId = sessionData.utente.id;
+          const foundId =
+            sessionData?.utente?.id ||
+            sessionData?.utenteId ||
+            sessionData?.docente?.id ||
+            '';
+          if (foundId) {
+            currentDocenteId = foundId;
             setDocenteId(currentDocenteId);
           }
         }
 
-        if (!currentDocenteId) {
-          return;
-        }
-
         const res = await fetch(
-          `${baseUrl}/gde/aule?docenteId=${currentDocenteId}`,
+          `${baseUrl}/gde/aule${currentDocenteId ? `?docenteId=${currentDocenteId}` : ''}`,
           {
             method: 'GET',
             headers,
@@ -73,7 +77,8 @@ export default function NuovaAttivitaPage() {
     loadAuleDynamic();
   }, []);
 
-  const aulaCorrente = aule[0];
+  const aulaCorrente =
+    (aulaIdUrl && aule.find((a) => a.id === aulaIdUrl)) || aule[0];
 
   const [successModalState, setSuccessModalState] = useState<{
     open: boolean;
@@ -320,9 +325,20 @@ export default function NuovaAttivitaPage() {
       <WizardConfigurazioneAttivita
         docenteId={docenteId}
         auleDisponibili={aule}
+        initialData={
+          aulaCorrente ? { aulaVirtualeId: aulaCorrente.id } : undefined
+        }
         onSaveBozza={handleSaveBozza}
         onRilascia={handleRilascia}
       />
     </>
+  );
+}
+
+export default function NuovaAttivitaPage() {
+  return (
+    <Suspense fallback={null}>
+      <NuovaAttivitaContent />
+    </Suspense>
   );
 }

@@ -23,15 +23,21 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const docenteId = url.searchParams.get('docenteId');
 
-    if (!docenteId) {
-      return Response.json([], { status: 200, headers: corsHeaders() });
+    let aule: Array<Record<string, unknown>> = [];
+    if (docenteId) {
+      const relazioni = await prisma.aulaDocente.findMany({
+        where: { docenteId },
+        include: { aula: { include: { istituto: true } } },
+      });
+      aule = relazioni.map((r) => r.aula);
     }
 
-    const relazioni = await prisma.aulaDocente.findMany({
-      where: { docenteId },
-      include: { aula: { include: { istituto: true } } },
-    });
-    const aule = relazioni.map((r) => r.aula);
+    if (!docenteId || aule.length === 0) {
+      aule = await prisma.aulaVirtuale.findMany({
+        include: { istituto: true },
+      });
+    }
+
     return Response.json(aule, { status: 200, headers: corsHeaders() });
   } catch (error: unknown) {
     const message =

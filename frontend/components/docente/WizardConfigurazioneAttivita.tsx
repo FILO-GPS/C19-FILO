@@ -96,6 +96,8 @@ export default function WizardConfigurazioneAttivita({
     auleDisponibili[0];
 
   const [catalogoPolicy, setCatalogoPolicy] = useState<PolicyItem[]>([]);
+  const [loadingPolicy, setLoadingPolicy] = useState<boolean>(true);
+  const [policyError, setPolicyError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -111,6 +113,8 @@ export default function WizardConfigurazioneAttivita({
 
   useEffect(() => {
     async function fetchPolicy() {
+      setLoadingPolicy(true);
+      setPolicyError(null);
       try {
         const baseUrl =
           process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
@@ -129,8 +133,14 @@ export default function WizardConfigurazioneAttivita({
         });
         if (res.ok) {
           const data = await res.json();
-          // Ensure each item has a proper codice ('P01', 'P04', 'P05')
-          const normalized = data.map((item: PolicyItem) => ({
+          const rawArray = Array.isArray(data)
+            ? data
+            : Array.isArray(data?.policies)
+              ? data.policies
+              : Array.isArray(data?.data)
+                ? data.data
+                : [];
+          const normalized = rawArray.map((item: PolicyItem) => ({
             ...item,
             codice:
               item.codice ||
@@ -141,9 +151,16 @@ export default function WizardConfigurazioneAttivita({
                   : 'P04'),
           }));
           setCatalogoPolicy(normalized);
+        } else {
+          setPolicyError('Errore nel caricamento del catalogo policy.');
         }
       } catch (err) {
         console.error('Errore caricamento policy:', err);
+        setPolicyError(
+          'Impossibile contattare il server per il catalogo policy.',
+        );
+      } finally {
+        setLoadingPolicy(false);
       }
     }
     fetchPolicy();
@@ -832,67 +849,83 @@ export default function WizardConfigurazioneAttivita({
               all&apos;esercitazione per guidare l&apos;interazione maieutica
               con l&apos;AI.
             </p>
-            <div className="space-y-3">
-              {catalogoPolicy.map((p) => {
-                const checked = formData.policyCodici.includes(p.codice);
-                return (
-                  <label
-                    key={p.id}
-                    className={`flex items-start p-4 border rounded-lg cursor-pointer transition ${
-                      checked
-                        ? 'border-indigo-600 bg-indigo-50'
-                        : 'border-gray-200 bg-white hover:bg-gray-50'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      className="sr-only"
-                      checked={checked}
-                      onChange={(e) => {
-                        const newPolicyCodici = e.target.checked
-                          ? [...formData.policyCodici, p.codice]
-                          : formData.policyCodici.filter((c) => c !== p.codice);
-                        setFormData({
-                          ...formData,
-                          policyCodici: newPolicyCodici,
-                        });
-                      }}
-                    />
-                    <span
-                      aria-hidden="true"
-                      className={`mt-0.5 h-5 w-5 shrink-0 rounded-md border flex items-center justify-center transition-colors ${
+            {loadingPolicy ? (
+              <div className="p-6 text-center text-sm text-gray-500">
+                Caricamento policy educative in corso...
+              </div>
+            ) : policyError ? (
+              <div className="p-4 bg-red-50 text-red-700 rounded-xl text-sm font-medium">
+                {policyError}
+              </div>
+            ) : catalogoPolicy.length === 0 ? (
+              <div className="p-6 text-center text-sm text-gray-500 italic bg-gray-50 rounded-xl border border-gray-200">
+                Nessuna policy disponibile nel catalogo.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {catalogoPolicy.map((p) => {
+                  const checked = formData.policyCodici.includes(p.codice);
+                  return (
+                    <label
+                      key={p.id}
+                      className={`flex items-start p-4 border rounded-lg cursor-pointer transition ${
                         checked
-                          ? 'bg-emerald-600 border-emerald-600 text-white'
-                          : 'bg-white border-gray-300'
+                          ? 'border-indigo-600 bg-indigo-50'
+                          : 'border-gray-200 bg-white hover:bg-gray-50'
                       }`}
                     >
-                      {checked && (
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="h-3.5 w-3.5"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      )}
-                    </span>
-                    <div className="ml-3">
-                      <span className="block text-sm font-medium text-gray-900">
-                        {p.codice} - {p.nome}
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        checked={checked}
+                        onChange={(e) => {
+                          const newPolicyCodici = e.target.checked
+                            ? [...formData.policyCodici, p.codice]
+                            : formData.policyCodici.filter(
+                                (c) => c !== p.codice,
+                              );
+                          setFormData({
+                            ...formData,
+                            policyCodici: newPolicyCodici,
+                          });
+                        }}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 h-5 w-5 shrink-0 rounded-md border flex items-center justify-center transition-colors ${
+                          checked
+                            ? 'bg-emerald-600 border-emerald-600 text-white'
+                            : 'bg-white border-gray-300'
+                        }`}
+                      >
+                        {checked && (
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-3.5 w-3.5"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        )}
                       </span>
-                      <span className="block text-xs text-gray-500 mt-1">
-                        {p.descrizione}
-                      </span>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
+                      <div className="ml-3">
+                        <span className="block text-sm font-medium text-gray-900">
+                          {p.codice} - {p.nome}
+                        </span>
+                        <span className="block text-xs text-gray-500 mt-1">
+                          {p.descrizione}
+                        </span>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
