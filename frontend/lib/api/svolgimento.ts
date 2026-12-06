@@ -137,17 +137,13 @@ export async function fetchSessioneElaborato(
   return handleResponse<SvolgimentoSessioneDTO>(response);
 }
 
-/**
- * 4. POST /api/elaborati/[elaboratoId]/salva
- * Salvataggio progressivo delle risposte in compilazione.
- */
 export async function salvaProgressoElaborato(
   elaboratoId: string,
   risposte: RispostaQuesito[],
 ): Promise<SalvataggioProgressoRispostaDTO> {
   const baseUrl = getBaseUrl();
   const response = await fetch(`${baseUrl}/elaborati/${elaboratoId}/salva`, {
-    method: 'POST',
+    method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
     },
@@ -181,9 +177,7 @@ export async function consegnaElaborato(
  * 6. POST /api/elaborati/[elaboratoId]/abbandona
  * Abbandono dell'attività in corso.
  */
-export async function abbandonaElaborato(
-  elaboratoId: string,
-): Promise<{
+export async function abbandonaElaborato(elaboratoId: string): Promise<{
   elaboratoId: string;
   stato: StatoElaborato;
   abbandonatoAt: string;
