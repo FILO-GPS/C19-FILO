@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import AppShell from '../../../components/layout/AppShell';
 
 interface AulaItem {
@@ -20,6 +21,7 @@ interface AulaItem {
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 export default function ReferenteDashboardPage() {
+  const router = useRouter();
   const [auleList, setAuleList] = useState<AulaItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,14 +38,31 @@ export default function ReferenteDashboardPage() {
         const sessRes = await fetch(`${API_BASE_URL}/api/auth/sessione`, {
           headers,
           credentials: 'include',
-        });
-        let referenteId: string | null = null;
-        let istitutoId: string | null = null;
-        if (sessRes.ok) {
-          const sessData = await sessRes.json();
-          referenteId = sessData?.utente?.id || null;
-          istitutoId = sessData?.utente?.istitutoId || null;
+        }).catch(() => null);
+
+        if (!sessRes || !sessRes.ok) {
+          router.replace('/login');
+          return;
         }
+
+        const sessData = await sessRes.json();
+        const ruolo = sessData?.utente?.ruolo;
+        if (!ruolo) {
+          router.replace('/login');
+          return;
+        }
+
+        if (ruolo !== 'REFERENTE_ISTITUTO') {
+          if (ruolo === 'DOCENTE') router.replace('/docente/dashboard');
+          else if (ruolo === 'STUDENTE') router.replace('/studente/dashboard');
+          else if (ruolo === 'GESTORE_FILO')
+            router.replace('/gestore/dashboard');
+          else router.replace('/login');
+          return;
+        }
+
+        const referenteId: string | null = sessData?.utente?.id || null;
+        const istitutoId: string | null = sessData?.utente?.istitutoId || null;
 
         let url = `${API_BASE_URL}/api/referente/aule`;
         const params = new URLSearchParams();
@@ -65,7 +84,15 @@ export default function ReferenteDashboardPage() {
       }
     }
     loadData();
-  }, []);
+  }, [router]);
+
+  if (loading) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-[#FDF8F2] text-stone-600 font-medium text-sm">
+        Caricamento dashboard in corso...
+      </div>
+    );
+  }
 
   const navItems = [
     {
