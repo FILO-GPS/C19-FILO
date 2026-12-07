@@ -1000,6 +1000,6 @@ Il sistema chiude l'alert e consente al Referente di proseguire nella schermata 
 
 - Documento: 2026_C19_FILO_TCS.pdf
 - Versione documento: 1.2
-- Sezione/pagine: 2.1.6, 2.1.17, pp.46-71, 71-78
+- Sezione/pagine: 2.1.6-2.1.7, pp.46-78
 - Data della conversione: 2026-12-06
-- Revisore della conversione: Angelo Verolla
+- Revisore della conversione: AV

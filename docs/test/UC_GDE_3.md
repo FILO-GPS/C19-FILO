@@ -547,8 +547,8 @@ Il Sistema mostra l’alert di conferma dell’abbandono e, all’annullamento d
 
 ## Riferimento all'artefatto originale
 
-- Documento: [Nome del documento TCS approvato]
-- Versione documento: [Versione]
-- Sezione/pagine: 1.1, 1.2, 1.3 / [Pagine relative all'UC]
-- Data della conversione: 2026-12-02
-- Revisore della conversione: Cristian Vollono
+- Documento: 2026_C19_FILO_TCS.pdf
+- Versione documento: 1.2
+- Sezione/pagine: 2.2.3-2.2.4-2.2.5/ 126-138
+- Data della conversione: 2026-12-07
+- Revisore della conversione: CV
