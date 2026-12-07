@@ -377,7 +377,7 @@ Il Sistema autentica l'Utente Registrato, crea una sessione attiva e lo reindiri
 ## Riferimento all'artefatto originale
 
 - Documento: 2026_C19_FILO_TCS.pdf
-- Versione documento: 1.0
-- Sezione/pagine: 1.2
-- Data della conversione: 2026-12-03
-- Revisore della conversione: Alfredo Esposito
+- Versione documento: 1.2
+- Sezione/pagine: 2.1.4/34-44
+- Data della conversione: 2026-12-07
+- Revisore della conversione: AE

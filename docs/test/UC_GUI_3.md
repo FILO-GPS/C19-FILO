@@ -134,7 +134,7 @@ Il Sistema recupera correttamente i dati dal database e mostra le informazioni e
 ## Riferimento all'artefatto originale
 
 - Documento: 2026_C19_FILO_TCS.pdf
-- Versione documento: 1.0
-- Sezione/pagine: 1.3
-- Data della conversione: 2026-12-03
-- Revisore della conversione: Alfredo Esposito
+- Versione documento: 1.2
+- Sezione/pagine: 2.1.5/44-46
+- Data della conversione: 2026-12-07
+- Revisore della conversione: AE
