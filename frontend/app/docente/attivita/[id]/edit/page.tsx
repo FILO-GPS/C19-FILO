@@ -6,39 +6,16 @@ import WizardConfigurazioneAttivita, {
   type AttivitaFormData,
   type QuesitoWizard,
 } from '../../../../../components/docente/WizardConfigurazioneAttivita';
-
-interface AttivitaResponseData {
-  id: string;
-  titolo: string;
-  descrizione?: string;
-  obiettivi?: string;
-  obiettiviDidattici?: string;
-  tempoLimite: number;
-  aulaVirtualeId?: string;
-  aulaId?: string;
-  quesiti: Array<{
-    id: string;
-    tipo?: 'APERTA' | 'MULTIPLA';
-    tipologia?: 'RISPOSTA_APERTA' | 'RISPOSTA_MULTIPLA';
-    traccia: string;
-    opzioni?: string[];
-    indiceRispostaCorretta?: number;
-    ordine?: number;
-  }>;
-  policyCodici?: string[];
-  policy?: Array<{ policyId: string }>;
-  pubblicata?: boolean;
-  stato: string;
-  pinSblocco?: string;
-  pinAttivita?: { codice: string };
-  aula?: { id?: string; classe: number; sezione: string };
-}
+import {
+  fetchDettaglioAttivita,
+  aggiornaAttivita,
+  rilasciaAttivita,
+} from '../../../../../lib/api/attivita';
 
 export default function EditAttivitaPage() {
   const params = useParams();
   const id = params?.id as string;
 
-  const [docenteId] = useState<string>('00000000-0000-4000-8000-000000000003');
   const [attivitaData, setAttivitaData] = useState<
     | (AttivitaFormData & {
         id?: string;
@@ -54,108 +31,87 @@ export default function EditAttivitaPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     async function loadAttivita() {
       try {
-        const baseUrl =
-          process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
-        const res = await fetch(`${baseUrl}/attivita/${id}`);
-        if (!res.ok) {
-          throw new Error('Attività non trovata.');
-        }
-        const data = (await res.json()) as AttivitaResponseData;
+        const data = await fetchDettaglioAttivita(id);
+        if (!active) return;
+
         setAttivitaData({
           id: data.id,
           titolo: data.titolo,
           descrizione: data.descrizione || '',
-          obiettivi: data.obiettivi || data.obiettiviDidattici || '',
+          obiettivi: data.obiettiviDidattici || '',
           tempoLimite: data.tempoLimite,
-          aulaVirtualeId:
-            data.aulaVirtualeId || data.aulaId || data.aula?.id || '',
+          aulaVirtualeId: data.aulaId || data.aula?.id || '',
           quesiti: (data.quesiti || []).map((q, i) => ({
             id: q.id,
-            tipo: (q.tipo ||
-              (q.tipologia === 'RISPOSTA_MULTIPLA' ? 'MULTIPLA' : 'APERTA')) as
-              'APERTA' | 'MULTIPLA',
+            tipo: q.tipologia === 'RISPOSTA_MULTIPLA' ? 'MULTIPLA' : 'APERTA',
             traccia: q.traccia,
             opzioni: q.opzioni,
             indiceRispostaCorretta: q.indiceRispostaCorretta,
-            ordine: q.ordine ?? i + 1,
+            ordine: i + 1,
           })) as QuesitoWizard[],
           policyCodici:
-            data.policyCodici || data.policy?.map((p) => p.policyId) || [],
+            data.policy
+              ?.map((p) => p.policy?.codice)
+              .filter((c): c is 'P01' | 'P04' | 'P05' => Boolean(c)) || [],
           pubblicata: data.pubblicata || data.stato === 'RILASCIATA',
           stato: data.stato,
-          pinSblocco: data.pinSblocco || data.pinAttivita?.codice,
+          pinSblocco: data.pinAttivita?.codice,
           aula: data.aula,
         });
       } catch (err: unknown) {
+        if (!active) return;
         setError(
           err instanceof Error ? err.message : 'Errore caricamento attività.',
         );
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     }
     if (id) {
       loadAttivita();
     }
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   const handleSaveBozza = async (data: AttivitaFormData): Promise<string> => {
-    const baseUrl =
-      process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
-    const token =
-      typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-    const res = await fetch(`${baseUrl}/gde/attivita/${id}`, {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({ ...data, docenteId }),
+    const updated = await aggiornaAttivita(id, {
+      titolo: data.titolo,
+      descrizione: data.descrizione,
+      obiettiviDidattici: data.obiettivi,
+      tempoLimite: data.tempoLimite,
+      quesiti: data.quesiti.map((q) => ({
+        id: q.id,
+        tipologia:
+          q.tipo === 'APERTA' ? 'RISPOSTA_APERTA' : 'RISPOSTA_MULTIPLA',
+        traccia: q.traccia,
+        ...(q.tipo === 'MULTIPLA'
+          ? {
+              opzioni: q.opzioni,
+              indiceRispostaCorretta: q.indiceRispostaCorretta,
+            }
+          : {}),
+      })),
+      policyIds: data.policyCodici,
     });
-    if (!res.ok) {
-      const errJson = await res.json().catch(() => ({}));
-      throw new Error(
-        errJson.message ||
-          errJson.error ||
-          'Errore durante l’aggiornamento dell’attività.',
-      );
-    }
-    const updated = await res.json();
-    return updated.id as string;
+    return updated.id;
   };
 
   const handleRilascia = async (
     attivitaId: string,
   ): Promise<{ id: string; pubblicata: boolean; pinSblocco: string }> => {
-    const baseUrl =
-      process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
-    const token =
-      typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
+    const rilasciata = await rilasciaAttivita(attivitaId);
+    return {
+      id: rilasciata.id || attivitaId,
+      pubblicata: rilasciata.pubblicata ?? true,
+      pinSblocco: rilasciata.pinAttivita?.codice || 'RILASCIATA',
     };
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-    const res = await fetch(`${baseUrl}/gde/attivita/${attivitaId}/rilascia`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ docenteId }),
-    });
-    if (!res.ok) {
-      const errJson = await res.json().catch(() => ({}));
-      throw new Error(
-        errJson.message ||
-          errJson.error ||
-          'Errore durante il rilascio dell’attività.',
-      );
-    }
-    return await res.json();
   };
 
   if (loading) {
@@ -181,7 +137,6 @@ export default function EditAttivitaPage() {
         </p>
       </div>
       <WizardConfigurazioneAttivita
-        docenteId={docenteId}
         auleDisponibili={[
           {
             id: attivitaData.aulaVirtualeId || attivitaData.aula?.id || '',

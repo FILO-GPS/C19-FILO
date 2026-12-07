@@ -5,111 +5,52 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import WizardConfigurazioneAttivita, {
   type AttivitaFormData,
 } from '../../../../components/docente/WizardConfigurazioneAttivita';
-
-interface AulaItem {
-  id: string;
-  classe: number;
-  sezione: string;
-  istituto?: { nome: string };
-}
-
-interface PinAttivitaItem {
-  codice?: string;
-}
-
-interface RilasciaApiResponse {
-  id?: string;
-  pubblicata?: boolean;
-  pinSblocco?: string;
-  pinCodice?: string;
-  codicePin?: string;
-  pinAttivita?: PinAttivitaItem | PinAttivitaItem[] | null;
-}
+import {
+  fetchAuleDocente,
+  creaAttivita,
+  rilasciaAttivita,
+  type AulaVirtualeItem,
+} from '../../../../lib/api/attivita';
 
 function NuovaAttivitaContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const aulaIdUrl = searchParams.get('aulaId');
 
-  const [docenteId, setDocenteId] = useState<string>('');
-  const [aule, setAule] = useState<AulaItem[]>([]);
+  const [aule, setAule] = useState<AulaVirtualeItem[]>([]);
   const [auleError, setAuleError] = useState<string | null>(null);
   const [loadingAule, setLoadingAule] = useState<boolean>(true);
 
   useEffect(() => {
+    let active = true;
     async function loadAuleDynamic() {
       setLoadingAule(true);
       setAuleError(null);
       try {
-        const baseUrl =
-          process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
-        const token =
-          typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-        const headers: Record<string, string> = {
-          'Content-Type': 'application/json',
-        };
-        if (token) {
-          headers['Authorization'] = `Bearer ${token}`;
-        }
-
-        const sessionRes = await fetch(`${baseUrl}/auth/sessione`, {
-          method: 'GET',
-          headers,
-          credentials: 'include',
-        }).catch(() => null);
-
-        let currentDocenteId = '';
-        if (sessionRes && sessionRes.ok) {
-          const sessionData = await sessionRes.json();
-          const foundId =
-            sessionData?.utente?.id ||
-            sessionData?.utenteId ||
-            sessionData?.docente?.id ||
-            '';
-          if (foundId) {
-            currentDocenteId = foundId;
-            setDocenteId(currentDocenteId);
-          }
-        }
-
-        const res = await fetch(
-          `${baseUrl}/gde/aule${currentDocenteId ? `?docenteId=${currentDocenteId}` : ''}`,
-          {
-            method: 'GET',
-            headers,
-            credentials: 'include',
-          },
-        ).catch(() => null);
-
-        if (res && res.ok) {
-          const data = await res.json();
-          const rawAule = Array.isArray(data)
-            ? data
-            : Array.isArray(data?.aule)
-              ? data.aule
-              : [];
-          setAule(rawAule);
-          if (rawAule.length === 0) {
-            setAuleError('Nessuna aula associata al docente.');
-          }
-        } else {
-          const errJson = res ? await res.json().catch(() => ({})) : {};
-          setAuleError(
-            errJson.message ||
-              errJson.error ||
-              `Errore nel caricamento delle aule (Status ${res?.status || 500})`,
-          );
+        const rawAule = await fetchAuleDocente();
+        if (!active) return;
+        setAule(rawAule);
+        if (rawAule.length === 0) {
+          setAuleError('Nessuna aula associata al docente.');
         }
       } catch (err) {
+        if (!active) return;
         console.error('Errore caricamento aule:', err);
         setAuleError(
-          'Impossibile contattare il server per il caricamento delle aule.',
+          err instanceof Error
+            ? err.message
+            : 'Impossibile contattare il server per il caricamento delle aule.',
         );
       } finally {
-        setLoadingAule(false);
+        if (active) {
+          setLoadingAule(false);
+        }
       }
     }
     loadAuleDynamic();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const aulaCorrente =
@@ -125,36 +66,18 @@ function NuovaAttivitaContent() {
   }>({ open: false });
 
   const handleSaveBozza = async (data: AttivitaFormData): Promise<string> => {
-    if (!docenteId) {
-      throw new Error(
-        'Sessione docente non disponibile. Effettua nuovamente il login.',
-      );
-    }
-    const baseUrl =
-      process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
-    const token =
-      typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    const payload = {
+    const aulaId = data.aulaVirtualeId || aulaCorrente?.id || '';
+    const created = await creaAttivita({
       titolo: data.titolo,
       descrizione: data.descrizione,
       obiettiviDidattici: data.obiettivi,
       tempoLimite: data.tempoLimite,
-      aulaId: data.aulaVirtualeId || aulaCorrente?.id,
-      aulaVirtualeId: data.aulaVirtualeId || aulaCorrente?.id,
-      docenteId,
-      quesiti: data.quesiti.map((q, idx) => ({
+      aulaId,
+      quesiti: data.quesiti.map((q) => ({
         id: q.id,
         tipologia:
           q.tipo === 'APERTA' ? 'RISPOSTA_APERTA' : 'RISPOSTA_MULTIPLA',
         traccia: q.traccia,
-        ordine: q.ordine ?? idx + 1,
         ...(q.tipo === 'MULTIPLA'
           ? {
               opzioni: q.opzioni,
@@ -163,87 +86,24 @@ function NuovaAttivitaContent() {
           : {}),
       })),
       policyIds: data.policyCodici,
-    };
+    });
 
-    let res: Response;
-    try {
-      res = await fetch(`${baseUrl}/gde/attivita`, {
-        method: 'POST',
-        headers,
-        credentials: 'include',
-        body: JSON.stringify(payload),
-      });
-    } catch {
-      throw new Error(
-        'Impossibile contattare il server. Verifica che il backend sia avviato e riprova.',
-      );
-    }
-    if (!res.ok) {
-      const errJson = await res.json().catch(() => ({}));
-      throw new Error(
-        errJson.message ||
-          errJson.error ||
-          'Errore durante la creazione dell’attività.',
-      );
-    }
-    const created = await res.json();
     setSuccessModalState({
       open: true,
-      attivitaId: created.id as string,
+      attivitaId: created.id,
     });
-    return created.id as string;
+    return created.id;
   };
 
   const handleRilascia = async (
     id: string,
   ): Promise<{ id: string; pubblicata: boolean; pinSblocco: string }> => {
-    const baseUrl =
-      process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
-    const token =
-      typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-    let res: Response;
-    try {
-      res = await fetch(`${baseUrl}/gde/attivita/${id}/rilascia`, {
-        method: 'POST',
-        headers,
-        credentials: 'include',
-        body: JSON.stringify({ docenteId }),
-      });
-    } catch {
-      throw new Error(
-        'Impossibile contattare il server. Verifica che il backend sia avviato e riprova.',
-      );
-    }
-    if (!res.ok) {
-      const errJson = await res.json().catch(() => ({}));
-      throw new Error(
-        errJson.message ||
-          errJson.error ||
-          'Errore durante il rilascio dell’attività.',
-      );
-    }
-
-    const rawData = (await res.json()) as RilasciaApiResponse;
-    const pinDaRelazione = Array.isArray(rawData.pinAttivita)
-      ? rawData.pinAttivita[0]?.codice
-      : rawData.pinAttivita?.codice;
-
-    const pinGenerato =
-      rawData.pinSblocco ||
-      rawData.pinCodice ||
-      rawData.codicePin ||
-      pinDaRelazione ||
-      'RILASCIATA';
+    const rilasciata = await rilasciaAttivita(id);
+    const pinGenerato = rilasciata.pinAttivita?.codice || 'RILASCIATA';
 
     return {
-      id: rawData.id || id,
-      pubblicata: rawData.pubblicata ?? true,
+      id: rilasciata.id || id,
+      pubblicata: rilasciata.pubblicata ?? true,
       pinSblocco: pinGenerato,
     };
   };
@@ -376,7 +236,6 @@ function NuovaAttivitaContent() {
         </div>
       )}
       <WizardConfigurazioneAttivita
-        docenteId={docenteId}
         auleDisponibili={aule}
         initialData={
           aulaCorrente ? { aulaVirtualeId: aulaCorrente.id } : undefined

@@ -1,33 +1,52 @@
 export const runtime = 'nodejs';
 
-import { getCatalogoPolicy } from '../../../src/control/AttivitaControl';
+import {
+  DEFAULT_POLICIES,
+  getCatalogoPolicy,
+} from '../../../src/control/AttivitaControl';
+import { AuthError } from '../../../src/control/authGuard';
 
-function corsHeaders() {
-  return {
-    'Access-Control-Allow-Origin': 'http://localhost:3000',
-    'Access-Control-Allow-Credentials': 'true',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-  };
+type PolicyCodice = 'P01' | 'P04' | 'P05';
+
+function estraiCodicePolicy(policy: {
+  id: string;
+  nome: string;
+  criteri: string;
+}): PolicyCodice | null {
+  const matchDefault = DEFAULT_POLICIES.find(
+    (dp) => dp.id === policy.id || dp.nome === policy.nome,
+  );
+  if (matchDefault) {
+    return matchDefault.code;
+  }
+
+  const prefix = policy.criteri.slice(0, 3).toUpperCase();
+  if (prefix === 'P01' || prefix === 'P04' || prefix === 'P05') {
+    return prefix;
+  }
+
+  return null;
 }
 
 export async function OPTIONS() {
   return new Response(null, {
     status: 204,
-    headers: corsHeaders(),
   });
 }
 
 export async function GET() {
   try {
     const policies = await getCatalogoPolicy();
-    return Response.json(policies, { status: 200, headers: corsHeaders() });
+    const formatted = policies.map((policy) => ({
+      ...policy,
+      codice: estraiCodicePolicy(policy),
+    }));
+
+    return Response.json(formatted, { status: 200 });
   } catch (error: unknown) {
     const message =
       error instanceof Error ? error.message : 'Errore imprevisto.';
-    return Response.json(
-      { error: message },
-      { status: 500, headers: corsHeaders() },
-    );
+    const status = error instanceof AuthError ? error.status : 500;
+    return Response.json({ error: message }, { status });
   }
 }

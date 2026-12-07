@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
             value: 'http://localhost:3000',
           },
           {
+            key: 'Access-Control-Allow-Credentials',
+            value: 'true',
+          },
+          {
             key: 'Access-Control-Allow-Methods',
             value: 'GET, POST, PUT, DELETE, OPTIONS',
           },
