@@ -13,6 +13,19 @@ interface AulaItem {
   istituto?: { nome: string };
 }
 
+interface PinAttivitaItem {
+  codice?: string;
+}
+
+interface RilasciaApiResponse {
+  id?: string;
+  pubblicata?: boolean;
+  pinSblocco?: string;
+  pinCodice?: string;
+  codicePin?: string;
+  pinAttivita?: PinAttivitaItem | PinAttivitaItem[] | null;
+}
+
 function NuovaAttivitaContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -88,6 +101,7 @@ function NuovaAttivitaContent() {
     loadingRelease?: boolean;
     errorRelease?: string | null;
   }>({ open: false });
+
   const handleSaveBozza = async (data: AttivitaFormData): Promise<string> => {
     if (!docenteId) {
       throw new Error(
@@ -192,7 +206,24 @@ function NuovaAttivitaContent() {
           'Errore durante il rilascio dell’attività.',
       );
     }
-    return await res.json();
+
+    const rawData = (await res.json()) as RilasciaApiResponse;
+    const pinDaRelazione = Array.isArray(rawData.pinAttivita)
+      ? rawData.pinAttivita[0]?.codice
+      : rawData.pinAttivita?.codice;
+
+    const pinGenerato =
+      rawData.pinSblocco ||
+      rawData.pinCodice ||
+      rawData.codicePin ||
+      pinDaRelazione ||
+      'RILASCIATA';
+
+    return {
+      id: rawData.id || id,
+      pubblicata: rawData.pubblicata ?? true,
+      pinSblocco: pinGenerato,
+    };
   };
 
   const handleModalRilasciaClick = async () => {

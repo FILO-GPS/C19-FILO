@@ -21,6 +21,33 @@ export interface AggiornaAttivitaDto {
   policyIds?: string[];
 }
 
+const DEFAULT_POLICIES = [
+  {
+    code: 'P01',
+    id: '00000000-0000-4000-8000-000000000201',
+    nome: 'Validazione Pedagogica',
+    descrizione:
+      'Guida lo studente alla validazione critica delle fonti e dei passaggi logici intermedi.',
+    criteri: 'Controllo conformità passaggi e validazione senza delega totale.',
+  },
+  {
+    code: 'P05',
+    id: '00000000-0000-4000-8000-000000000202',
+    nome: 'Riosservazione del problema',
+    descrizione:
+      'Sollecita il riesame dell’ipotesi di partenza in caso di errore o impasse cognitiva.',
+    criteri: 'Riosservazione e riformulazione del quesito iniziale.',
+  },
+  {
+    code: 'P04',
+    id: '00000000-0000-4000-8000-000000000203',
+    nome: 'Ruoli Vincolati',
+    descrizione:
+      'Mantiene il tutor nel ruolo maieutico senza fornire risposte dirette o soluzioni complete.',
+    criteri: 'Divieto di fornitura diretta di codice o risposte esatte.',
+  },
+] as const;
+
 function generaPinCasuale(): string {
   const num = Math.floor(Math.random() * 900000) + 100000;
   return num.toString();
@@ -80,9 +107,91 @@ function validaQuesiti(quesiti: QuesitoAttivita[]): void {
 }
 
 export async function getCatalogoPolicy() {
+  for (const p of DEFAULT_POLICIES) {
+    const existingByName = await prisma.policyEducativa.findUnique({
+      where: { nome: p.nome },
+    });
+
+    if (!existingByName) {
+      await prisma.policyEducativa.upsert({
+        where: { id: p.id },
+        update: {
+          nome: p.nome,
+          descrizione: p.descrizione,
+          criteri: p.criteri,
+        },
+        create: {
+          id: p.id,
+          nome: p.nome,
+          descrizione: p.descrizione,
+          criteri: p.criteri,
+        },
+      });
+    }
+  }
+
   return await prisma.policyEducativa.findMany({
     orderBy: { nome: 'asc' },
   });
+}
+
+async function resolvePolicyIds(
+  tx: Prisma.TransactionClient,
+  policyIds?: string[],
+): Promise<string[]> {
+  if (!policyIds || policyIds.length === 0) {
+    return [];
+  }
+
+  const resolvedIds: string[] = [];
+  for (const rawIdOrCode of policyIds) {
+    const normalized = rawIdOrCode.trim();
+    const defaultPolicy = DEFAULT_POLICIES.find(
+      (p) =>
+        p.code.toUpperCase() === normalized.toUpperCase() ||
+        p.id === normalized ||
+        p.nome.toLowerCase() === normalized.toLowerCase(),
+    );
+
+    let policy = await tx.policyEducativa.findUnique({
+      where: { id: defaultPolicy ? defaultPolicy.id : normalized },
+    });
+
+    if (!policy && defaultPolicy) {
+      policy = await tx.policyEducativa.findUnique({
+        where: { nome: defaultPolicy.nome },
+      });
+    }
+
+    if (!policy) {
+      policy = await tx.policyEducativa.findFirst({
+        where: {
+          OR: [{ id: normalized }, { nome: normalized }],
+        },
+      });
+    }
+
+    if (!policy && defaultPolicy) {
+      policy = await tx.policyEducativa.create({
+        data: {
+          id: defaultPolicy.id,
+          nome: defaultPolicy.nome,
+          descrizione: defaultPolicy.descrizione,
+          criteri: defaultPolicy.criteri,
+        },
+      });
+    }
+
+    if (!policy) {
+      throw new Error(`Policy educativa non trovata: ${rawIdOrCode}`);
+    }
+
+    if (!resolvedIds.includes(policy.id)) {
+      resolvedIds.push(policy.id);
+    }
+  }
+
+  return resolvedIds;
 }
 
 export async function getAttivitaDocente(docenteId: string) {
@@ -122,6 +231,8 @@ export async function creaAttivita(dto: CreaAttivitaDto) {
       throw new Error('Aula virtuale non trovata.');
     }
 
+    const resolvedPolicyIds = await resolvePolicyIds(tx, dto.policyIds);
+
     const attivita = await tx.attivitaDidattica.create({
       data: {
         titolo: dto.titolo,
@@ -136,9 +247,9 @@ export async function creaAttivita(dto: CreaAttivitaDto) {
         aulaId: dto.aulaId,
         docenteId: dto.docenteId,
         policy:
-          dto.policyIds && dto.policyIds.length > 0
+          resolvedPolicyIds.length > 0
             ? {
-                create: dto.policyIds.map((policyId) => ({ policyId })),
+                create: resolvedPolicyIds.map((policyId) => ({ policyId })),
               }
             : undefined,
       },
@@ -221,9 +332,10 @@ export async function aggiornaAttivita(
 
     if (dto.policyIds !== undefined) {
       await tx.attivitaPolicy.deleteMany({ where: { attivitaId: id } });
-      if (dto.policyIds.length > 0) {
+      const resolvedPolicyIds = await resolvePolicyIds(tx, dto.policyIds);
+      if (resolvedPolicyIds.length > 0) {
         dataUpdate.policy = {
-          create: dto.policyIds.map((policyId) => ({ policyId })),
+          create: resolvedPolicyIds.map((policyId) => ({ policyId })),
         };
       }
     }
