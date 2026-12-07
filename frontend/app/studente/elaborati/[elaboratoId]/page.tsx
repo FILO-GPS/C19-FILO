@@ -7,12 +7,13 @@ import { useParams, useRouter } from 'next/navigation';
 import {
   fetchSessioneElaborato,
   salvaProgressoElaborato,
+  consegnaElaborato,
+  abbandonaElaborato,
   type SvolgimentoSessioneDTO,
   type RispostaQuesito,
 } from '../../../../lib/api/svolgimento';
 import { syncElaboratoSession } from '../../../../lib/extension/session-bridge';
 import { QuesitoCard } from '../../../../components/QuesitoCard';
-
 type StatoSalvataggio = 'saved' | 'unsaved' | 'saving' | 'error';
 
 function formattaTimerMMSS(secondiTotali: number): string {
@@ -55,6 +56,64 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
   const [infoAzioneChiusura, setInfoAzioneChiusura] = useState<
     'CONSEGNA' | 'ABBANDONO' | null
   >(null);
+  const [actionLoading, setActionLoading] = useState<boolean>(false);
+  const [actionErrorMsg, setActionErrorMsg] = useState<string | null>(null);
+
+  const [tempoResiduo, setTempoResiduo] = useState<number>(0);
+
+  useEffect(() => {
+    if (
+      !sessione ||
+      sessione.stato !== 'IN_COMPILAZIONE' ||
+      isBloccatoScadenza
+    ) {
+      return;
+    }
+
+    const scadenzaMs = new Date(sessione.scadenzaAt).getTime();
+    if (isNaN(scadenzaMs)) {
+      return;
+    }
+
+    const calcolaEaggiorna = () => {
+      const adesso = Date.now();
+      const diffSecondi = Math.floor((scadenzaMs - adesso) / 1000);
+      const residuo = Math.max(0, diffSecondi);
+      setTempoResiduo(residuo);
+
+      if (residuo <= 0) {
+        setIsBloccatoScadenza(true);
+        syncElaboratoSession({
+          elaboratoId: null,
+          stato: null,
+        });
+        return true;
+      }
+      return false;
+    };
+
+    if (calcolaEaggiorna()) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      if (calcolaEaggiorna()) {
+        window.clearInterval(intervalId);
+      }
+    }, 1000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        calcolaEaggiorna();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [sessione, isBloccatoScadenza]);
 
   // Caricamento iniziale / ripresa sessione post-refresh
   useEffect(() => {
@@ -70,6 +129,7 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
           return;
         }
         setSessione(data);
+        setTempoResiduo(data.tempoResiduoSecondi);
         setRisposteMap(costruisciMappaRisposte(data.risposte));
         setSaveStatus('saved');
 
@@ -220,6 +280,42 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
       return typeof val === 'string' && val.trim().length > 0;
     }).length;
   }, [sessione, risposteMap]);
+  const handleConfermaAzioneChiusura = async (): Promise<void> => {
+    if (!elaboratoId || !infoAzioneChiusura) {
+      return;
+    }
+
+    setActionLoading(true);
+    setActionErrorMsg(null);
+
+    try {
+      if (infoAzioneChiusura === 'CONSEGNA') {
+        // Se ci sono modifiche non salvate (unsaved), forziamo il salvataggio prima di consegnare
+        if (saveStatus === 'unsaved') {
+          await eseguiSalvataggio(risposteMap);
+        }
+        await consegnaElaborato(elaboratoId, false);
+      } else if (infoAzioneChiusura === 'ABBANDONO') {
+        await abbandonaElaborato(elaboratoId);
+      }
+
+      syncElaboratoSession({
+        elaboratoId: null,
+        stato: null,
+      });
+
+      setInfoAzioneChiusura(null);
+      router.push('/studente/attivita');
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Errore durante l'esecuzione dell'operazione.";
+      setActionErrorMsg(msg);
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#FAF9F5] text-stone-900 flex flex-col font-sans">
@@ -396,34 +492,106 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
                     />
                   </svg>
                   <span className="font-mono text-base font-bold text-stone-900">
-                    {formattaTimerMMSS(sessione.tempoResiduoSecondi)}
+                    {formattaTimerMMSS(tempoResiduo)}
                   </span>
                 </div>
               </div>
 
               {/* Banner Informativo / Stato Sola Lettura */}
               {isEditable ? (
-                <div className="mb-6 flex items-center gap-3 rounded-2xl border border-sky-200/80 bg-sky-50/90 px-5 py-3.5 text-sm text-sky-900">
-                  <svg
-                    className="h-5 w-5 shrink-0 text-sky-600"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <span>
-                    Rispondi ai quesiti. Al termine, seleziona{' '}
-                    <strong className="font-semibold">
-                      &quot;Invia Elaborato&quot;
-                    </strong>{' '}
-                    per consegnare le tue risposte.
-                  </span>
+                <div className="mb-6 rounded-2xl border border-orange-200/80 bg-orange-50/70 p-5 text-stone-900 shadow-xs space-y-4">
+                  <div className="flex items-start gap-3">
+                    <svg
+                      className="h-5 w-5 shrink-0 text-orange-600 mt-0.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    <div className="space-y-1 text-sm">
+                      <p className="font-bold text-stone-900">
+                        Istruzioni per lo svolgimento
+                      </p>
+                      <p className="text-stone-700">
+                        Rispondi ai quesiti. Al termine, seleziona{' '}
+                        <strong className="font-semibold text-stone-900">
+                          &quot;Invia Elaborato&quot;
+                        </strong>{' '}
+                        per consegnare le tue risposte.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Sezione Policy Educative */}
+                  <div className="border-t border-orange-200/60 pt-3.5 mt-3.5 space-y-2.5">
+                    <div className="flex items-center gap-2">
+                      <svg
+                        className="h-4 w-4 text-orange-600"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                        />
+                      </svg>
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-orange-900">
+                        Policy Educative e Regole AI Attive (
+                        {sessione.policy?.length ?? 0})
+                      </h3>
+                    </div>
+
+                    {sessione.policy && sessione.policy.length > 0 ? (
+                      <div className="grid gap-2.5 sm:grid-cols-1">
+                        {sessione.policy.map((p) => (
+                          <div
+                            key={p.id}
+                            className="rounded-xl bg-white border border-orange-200/70 p-3 shadow-2xs space-y-1"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-stone-900">
+                                {p.nome}
+                              </span>
+                            </div>
+                            <p className="text-xs text-stone-700 leading-relaxed">
+                              {p.descrizione}
+                            </p>
+                            {p.criteri ? (
+                              <p className="text-[11px] text-stone-500 italic pt-0.5">
+                                Criterio verifica: {p.criteri}
+                              </p>
+                            ) : null}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-stone-600 italic">
+                        Nessuna policy educativa specifica associata a questa
+                        attività. Utilizza l&apos;assistente AI secondo le linee
+                        guida generali di correttezza e trasparenza.
+                      </p>
+                    )}
+
+                    <div className="rounded-xl bg-orange-100/60 border border-orange-200/90 p-2.5 text-[11px] text-stone-800">
+                      <strong className="font-semibold text-orange-950">
+                        Nota pratica per i prompt:
+                      </strong>{' '}
+                      Quando interagisci con l&apos;assistente AI durante
+                      l&apos;attività, formula prompt chiari e coerenti con le
+                      policy sopra indicate. Evita richieste di soluzioni
+                      preconfezionate ove vietato e valorizza il tuo apporto
+                      critico personale.
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-950">
@@ -444,45 +612,6 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
                 </div>
               )}
 
-              {/* Barra Stato Salvataggio Progressivo + Salvataggio Manuale */}
-              {isEditable ? (
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white px-5 py-3 shadow-xs">
-                  <div className="flex items-center gap-2 text-xs font-medium">
-                    {saveStatus === 'saving' ? (
-                      <span className="text-orange-700">
-                        Salvataggio in corso...
-                      </span>
-                    ) : saveStatus === 'unsaved' ? (
-                      <span className="text-amber-700">
-                        Modifiche non salvate (autosalvataggio attivo)
-                      </span>
-                    ) : saveStatus === 'error' ? (
-                      <span className="text-red-700">
-                        {saveErrorMsg || 'Errore durante il salvataggio'}
-                      </span>
-                    ) : (
-                      <span className="text-emerald-700">
-                        Tutte le modifiche salvate
-                        {ultimoSalvataggioOra
-                          ? ` alle ${ultimoSalvataggioOra}`
-                          : ''}
-                      </span>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={saveStatus === 'saving'}
-                    onClick={() => {
-                      void eseguiSalvataggio(risposteMap);
-                    }}
-                    className="rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-1.5 text-xs font-semibold text-stone-800 transition hover:bg-stone-100 disabled:opacity-50"
-                  >
-                    Salva bozza
-                  </button>
-                </div>
-              ) : null}
-
               {/* Elenco Card Quesiti */}
               <div className="space-y-6">
                 {sessione.quesiti.map((quesito, idx) => (
@@ -500,12 +629,45 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
                 ))}
               </div>
 
+              {/* Log Autosalvataggio Discreto in Fondo alla Pagina */}
+              {isEditable && (
+                <div className="mt-4 flex items-center justify-end text-xs text-stone-500 gap-2">
+                  <span
+                    className="inline-block h-2 w-2 rounded-full transition-colors duration-300"
+                    style={{
+                      backgroundColor:
+                        saveStatus === 'saving'
+                          ? '#d97706'
+                          : saveStatus === 'unsaved'
+                            ? '#b45309'
+                            : saveStatus === 'error'
+                              ? '#dc2626'
+                              : '#059669',
+                    }}
+                  />
+                  <span>
+                    {saveStatus === 'saving'
+                      ? 'Salvataggio automatico in corso...'
+                      : saveStatus === 'unsaved'
+                        ? 'Modifiche non ancora salvate...'
+                        : saveStatus === 'error'
+                          ? saveErrorMsg || 'Errore di salvataggio'
+                          : ultimoSalvataggioOra
+                            ? `Ultimo salvataggio automatico alle ${ultimoSalvataggioOra}`
+                            : 'Tutte le modifiche salvate'}
+                  </span>
+                </div>
+              )}
+
               {/* Barra Inferiore Azioni (Slot Predisposti per ST-4D) */}
               {isEditable ? (
                 <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
                   <button
                     type="button"
-                    onClick={() => setInfoAzioneChiusura('ABBANDONO')}
+                    onClick={() => {
+                      setActionErrorMsg(null);
+                      setInfoAzioneChiusura('ABBANDONO');
+                    }}
                     className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-50 hover:text-red-700"
                   >
                     Abbandona
@@ -518,7 +680,10 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
 
                   <button
                     type="button"
-                    onClick={() => setInfoAzioneChiusura('CONSEGNA')}
+                    onClick={() => {
+                      setActionErrorMsg(null);
+                      setInfoAzioneChiusura('CONSEGNA');
+                    }}
                     className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-600 px-6 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-orange-700"
                   >
                     <span>Invia elaborato</span>
@@ -568,27 +733,93 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
         </div>
       ) : null}
 
-      {/* Placeholder Modali Consegna / Abbandono (completate in ST-4D) */}
+      {/* Modale Conferma Consegna / Abbandono */}
       {infoAzioneChiusura ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl">
-            <h2 className="text-lg font-extrabold text-stone-900">
-              {infoAzioneChiusura === 'CONSEGNA'
-                ? 'Conferma invio elaborato'
-                : 'Vuoi veramente abbandonare?'}
-            </h2>
-            <p className="mt-2 text-sm text-stone-600">
-              {infoAzioneChiusura === 'CONSEGNA'
-                ? `Hai compilato ${quesitiCompilatiCount} quesiti su ${sessione?.quesiti.length ?? 0}. La chiamata effettiva di consegna verrà collegata in ST-4D.`
-                : "L'abbandono chiuderà definitivamente il tentativo. La chiamata effettiva di abbandono verrà collegata in ST-4D."}
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
+          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl space-y-4">
+            <div>
+              <h2 className="text-lg font-extrabold text-stone-900">
+                {infoAzioneChiusura === 'CONSEGNA'
+                  ? 'Conferma invio elaborato'
+                  : 'Vuoi veramente abbandonare?'}
+              </h2>
+              <div className="mt-2 text-sm text-stone-600 space-y-2 leading-relaxed">
+                {infoAzioneChiusura === 'CONSEGNA' ? (
+                  <>
+                    <p>
+                      Hai compilato{' '}
+                      <strong className="font-semibold text-stone-900">
+                        {quesitiCompilatiCount}
+                      </strong>{' '}
+                      quesiti su{' '}
+                      <strong className="font-semibold text-stone-900">
+                        {sessione?.quesiti.length ?? 0}
+                      </strong>
+                      .
+                    </p>
+                    {sessione &&
+                    quesitiCompilatiCount < sessione.quesiti.length ? (
+                      <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+                        <strong className="font-semibold">Attenzione:</strong>{' '}
+                        Ci sono quesiti lasciati in bianco. Una volta inviato
+                        l&apos;elaborato, non potrai più modificarne le
+                        risposte.
+                      </div>
+                    ) : (
+                      <p className="text-stone-700">
+                        Una volta inviato l&apos;elaborato, non potrai più
+                        modificarne le risposte.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p>
+                    L&apos;abbandono chiuderà definitivamente il tentativo e
+                    l&apos;attività risulterà abbandonata. Questa azione non può
+                    essere annullata.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {actionErrorMsg ? (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-900">
+                {actionErrorMsg}
+              </div>
+            ) : null}
+
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => setInfoAzioneChiusura(null)}
-                className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+                disabled={actionLoading}
+                onClick={() => {
+                  if (!actionLoading) {
+                    setInfoAzioneChiusura(null);
+                    setActionErrorMsg(null);
+                  }
+                }}
+                className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50 transition"
               >
-                Chiudi
+                Annulla
+              </button>
+
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() => void handleConfermaAzioneChiusura()}
+                className={`rounded-xl px-5 py-2 text-sm font-bold text-white shadow-xs transition disabled:opacity-50 ${
+                  infoAzioneChiusura === 'ABBANDONO'
+                    ? 'bg-red-600 hover:bg-red-700'
+                    : 'bg-orange-600 hover:bg-orange-700'
+                }`}
+              >
+                {actionLoading
+                  ? infoAzioneChiusura === 'ABBANDONO'
+                    ? 'Abbandono in corso...'
+                    : 'Invio in corso...'
+                  : infoAzioneChiusura === 'ABBANDONO'
+                    ? 'Conferma abbandono'
+                    : 'Conferma invio'}
               </button>
             </div>
           </div>

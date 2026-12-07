@@ -123,6 +123,13 @@ export class SvolgimentoControl {
           )
         : 0;
 
+    const policyList = (attivita.policy || []).map((ap) => ({
+      id: ap.policy.id,
+      nome: ap.policy.nome,
+      descrizione: ap.policy.descrizione,
+      criteri: ap.policy.criteri,
+    }));
+
     return {
       elaboratoId: elaborato.id,
       attivitaId: attivita.id,
@@ -140,6 +147,7 @@ export class SvolgimentoControl {
         : statoCorrente === StatoElaborato.CONSEGNATO
           ? new Date().toISOString()
           : null,
+      policy: policyList,
     };
   }
 

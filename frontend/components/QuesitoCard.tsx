@@ -63,7 +63,7 @@ export function QuesitoCard({
                         onChange(idx);
                       }
                     }}
-                    className="h-4 w-4 border-stone-300 text-orange-600 focus:ring-orange-600/20"
+                    className="h-4 w-4 cursor-pointer accent-orange-600 border-stone-300 text-orange-600 focus:ring-orange-600/20 disabled:cursor-not-allowed"
                   />
                   <span className="text-sm font-medium">{opzione}</span>
                 </label>

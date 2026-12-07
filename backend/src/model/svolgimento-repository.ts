@@ -162,6 +162,11 @@ export class SvolgimentoRepository {
       const attivita = await tx.attivitaDidattica.findUnique({
         where: { id: attivitaId },
         include: {
+          policy: {
+            include: {
+              policy: true,
+            },
+          },
           aula: {
             include: {
               studenti: {
@@ -228,6 +233,13 @@ export class SvolgimentoRepository {
         Math.floor((scadenzaAtDate.getTime() - now.getTime()) / 1000),
       );
 
+      const policyList = (attivita.policy || []).map((ap) => ({
+        id: ap.policy.id,
+        nome: ap.policy.nome,
+        descrizione: ap.policy.descrizione,
+        criteri: ap.policy.criteri,
+      }));
+
       return {
         elaboratoId: elaborato.id,
         attivitaId: attivita.id,
@@ -243,6 +255,7 @@ export class SvolgimentoRepository {
         consegnatoAt: elaborato.consegnatoAt
           ? elaborato.consegnatoAt.toISOString()
           : null,
+        policy: policyList,
       };
     });
   }
@@ -251,7 +264,15 @@ export class SvolgimentoRepository {
     const elaborato = await prisma.elaborato.findUnique({
       where: { id: elaboratoId },
       include: {
-        attivita: true,
+        attivita: {
+          include: {
+            policy: {
+              include: {
+                policy: true,
+              },
+            },
+          },
+        },
       },
     });
 

@@ -27,6 +27,13 @@ export interface RispostaQuesito {
   valore: string | number;
 }
 
+export interface PolicyEducativaDTO {
+  id: string;
+  nome: string;
+  descrizione: string;
+  criteri: string;
+}
+
 export interface SvolgimentoSessioneDTO {
   elaboratoId: string;
   attivitaId: string;
@@ -40,6 +47,7 @@ export interface SvolgimentoSessioneDTO {
   scadenzaAt: string;
   tempoResiduoSecondi: number;
   consegnatoAt: string | null;
+  policy: PolicyEducativaDTO[];
 }
 
 export interface SalvataggioProgressivoPayload {
