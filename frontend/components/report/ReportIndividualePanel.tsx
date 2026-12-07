@@ -1,0 +1,235 @@
+'tsx';
+
+import React, { useEffect, useState } from 'react';
+import type {
+  ReportIndividualeDTO,
+  DettaglioInterazioneReportDTO,
+} from '../../../backend/src/control/report.control';
+import { fetchReportIndividuale } from '../../lib/api/report';
+
+interface ReportIndividualePanelProps {
+  elaboratoId: string;
+  onReportVisualizzato?: () => void;
+}
+
+export function ReportIndividualePanel({
+  elaboratoId,
+  onReportVisualizzato,
+}: ReportIndividualePanelProps) {
+  const [report, setReport] = useState<ReportIndividualeDTO | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    Promise.resolve().then(() => {
+      if (isMounted) {
+        setLoading(true);
+        setError(null);
+
+        fetchReportIndividuale(elaboratoId)
+          .then((data: ReportIndividualeDTO) => {
+            if (isMounted) {
+              setReport(data);
+              setLoading(false);
+              if (onReportVisualizzato) {
+                onReportVisualizzato();
+              }
+            }
+          })
+          .catch((err: unknown) => {
+            if (isMounted) {
+              const errMsg =
+                err instanceof Error
+                  ? err.message
+                  : 'Impossibile caricare il report individuale.';
+              setError(errMsg);
+              setLoading(false);
+            }
+          });
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [elaboratoId, onReportVisualizzato]);
+
+  if (loading) {
+    return (
+      <div className="p-6 bg-white rounded-lg shadow border border-gray-200 text-center">
+        <p className="text-gray-600">
+          Caricamento report utilizzo IA in corso...
+        </p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 bg-red-50 rounded-lg shadow border border-red-200">
+        <h3 className="text-lg font-semibold text-red-800">
+          Errore di caricamento report
+        </h3>
+        <p className="text-sm text-red-600 mt-1">{error}</p>
+      </div>
+    );
+  }
+
+  if (!report) {
+    return null;
+  }
+
+  const isUsoAssente = report.metriche.totaleInterazioni === 0;
+
+  return (
+    <div className="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden p-6 space-y-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b pb-4 gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">
+            Report Utilizzo AI Generativa
+          </h2>
+          <p className="text-sm text-gray-600 mt-1">
+            Studente:{' '}
+            <span className="font-semibold text-gray-800">
+              {report.studente.nome} {report.studente.cognome}
+            </span>{' '}
+            | Attività:{' '}
+            <span className="font-semibold text-gray-800">
+              {report.attivita.titolo}
+            </span>{' '}
+            (Classe {report.aula.classe}
+            {report.aula.sezione})
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span
+            className={`px-3 py-1 text-xs font-semibold rounded-full ${report.visualizzatoDalDocente ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}
+          >
+            {report.visualizzatoDalDocente
+              ? 'Presa visione effettuata'
+              : 'Da visionare'}
+          </span>
+          <span className="px-3 py-1 text-xs font-semibold bg-blue-100 text-blue-800 rounded-full">
+            Stato: {report.statoElaborato}
+          </span>
+        </div>
+      </div>
+
+      <div>
+        {isUsoAssente ? (
+          <div className="p-6 bg-blue-50 border border-blue-200 rounded-lg text-center space-y-2">
+            <h4 className="text-lg font-medium text-blue-900">
+              Nessun utilizzo di IA rilevato
+            </h4>
+            <p className="text-sm text-blue-700">{report.contenutoReport}</p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+              <h4 className="text-sm font-semibold text-gray-700 mb-1">
+                Sintesi Analitica
+              </h4>
+              <p className="text-sm text-gray-800 leading-relaxed">
+                {report.contenutoReport}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-center">
+                <span className="block text-2xl font-bold text-gray-900">
+                  {report.metriche.totaleInterazioni}
+                </span>
+                <span className="block text-xs font-medium text-gray-500 uppercase mt-1">
+                  Interazioni Totali
+                </span>
+              </div>
+              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-center">
+                <span className="block text-2xl font-bold text-green-600">
+                  {report.metriche.interazioniConformi}
+                </span>
+                <span className="block text-xs font-medium text-gray-500 uppercase mt-1">
+                  Conformi
+                </span>
+              </div>
+              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-center">
+                <span className="block text-2xl font-bold text-amber-600">
+                  {report.metriche.interazioniNonConformi}
+                </span>
+                <span className="block text-xs font-medium text-gray-500 uppercase mt-1">
+                  Non Conformi
+                </span>
+              </div>
+              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-center">
+                <span
+                  className={`block text-2xl font-bold ${report.metriche.percentualeAI > 30 ? 'text-red-600' : 'text-blue-600'}`}
+                >
+                  {report.metriche.percentualeAI}%
+                </span>
+                <span className="block text-xs font-medium text-gray-500 uppercase mt-1">
+                  Indice AI / Anomalia
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-3">
+                Cronologia Prompt e Interazioni AI
+              </h3>
+              <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
+                {report.interazioni.map(
+                  (interazione: DettaglioInterazioneReportDTO) => (
+                    <div
+                      key={interazione.id}
+                      className="p-4 rounded-lg border border-gray-200 bg-white shadow-sm space-y-2"
+                    >
+                      <div className="flex justify-between items-center text-xs text-gray-500">
+                        <span className="font-medium text-gray-700">
+                          Servizio: {interazione.servizioAI}
+                        </span>
+                        <span>
+                          {new Date(interazione.timestamp).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <span
+                          className={`px-2 py-0.5 text-xs font-semibold rounded ${interazione.esitoInterazione === 'CONFORME' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}
+                        >
+                          {interazione.esitoInterazione}
+                        </span>
+                        {interazione.sceltaSocratica && (
+                          <span className="px-2 py-0.5 text-xs font-semibold bg-purple-100 text-purple-800 rounded">
+                            Scelta: {interazione.sceltaSocratica}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-sm text-gray-800">
+                        <p className="font-medium text-xs text-gray-500">
+                          Prompt originale:
+                        </p>
+                        <p className="bg-gray-50 p-2 rounded mt-1 font-mono text-xs text-gray-700">
+                          {interazione.testoOriginale}
+                        </p>
+                      </div>
+                      {interazione.testoRiformulato && (
+                        <div className="text-sm text-gray-800">
+                          <p className="font-medium text-xs text-gray-500">
+                            Testo riformulato / suggerito:
+                          </p>
+                          <p className="bg-blue-50 p-2 rounded mt-1 font-mono text-xs text-blue-700">
+                            {interazione.testoRiformulato}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ),
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
