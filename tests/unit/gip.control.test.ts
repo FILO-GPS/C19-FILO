@@ -1,4 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+
+vi.mock('../../backend/src/storage/prisma', () => ({
+  prisma: {},
+}));
+
 import { GIPControl } from '../../backend/src/control/gip.control';
 import { InteractionRepository } from '../../backend/src/model/interaction-repository';
 import { LLMGateway } from '../../backend/src/llm-gateway';

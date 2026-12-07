@@ -1,4 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../backend/src/storage/prisma', () => ({
+  prisma: {},
+}));
+
 import { GET } from '../../backend/app/api/elaborati/[elaboratoId]/report/route';
 import { reportControl } from '../../backend/src/control/report.control';
 import type { ReportIndividualeDTO } from '../../backend/src/control/report.control';
