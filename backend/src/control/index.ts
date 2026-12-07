@@ -34,3 +34,4 @@ export {
   type MetricheUtilizzoAIDTO,
   type DettaglioInterazioneReportDTO,
 } from './report.control';
+export * from './svolgimento.control';
