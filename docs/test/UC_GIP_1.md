@@ -217,8 +217,8 @@ Il Sistema intercetta il prompt non conforme e mostra l’Alert Socratico non bl
 
 ## Riferimento all'artefatto originale
 
-- Documento: 2026_C19_FILO_TCS
-- Versione documento: 1.0
-- Sezione/pagine: 3.1
-- Data della conversione: 2026-12-02
-- Revisore della conversione: Cristian Vollono
+- Documento: 2026_C19_FILO_TCS.pdf
+- Versione documento: 1.2
+- Sezione/pagine: 2.3.1/ 139-145
+- Data della conversione: 2026-12-07
+- Revisore della conversione: CV
