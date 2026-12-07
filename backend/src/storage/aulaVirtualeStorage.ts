@@ -99,6 +99,7 @@ export class AulaVirtualeStorage {
               });
             }
 
+            notificheDaInviare.push({ email: emailClean, pin: '' });
             ids.push(account.id);
           } else {
             // Crea nuovo account didattico

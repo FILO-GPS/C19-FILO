@@ -35,6 +35,35 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { classe, sezione, studenti, docenti } = body || {};
 
+    if (
+      typeof sezione !== 'string' ||
+      sezione.trim() === '' ||
+      !Array.isArray(studenti) ||
+      !Array.isArray(docenti) ||
+      studenti.some(
+        (s: unknown) =>
+          !s ||
+          typeof s !== 'object' ||
+          !('email' in s) ||
+          typeof (s as Record<string, unknown>).email !== 'string',
+      ) ||
+      docenti.some(
+        (d: unknown) =>
+          !d ||
+          typeof d !== 'object' ||
+          !('email' in d) ||
+          typeof (d as Record<string, unknown>).email !== 'string',
+      )
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Dati di input non validi o formati errati',
+        },
+        { status: 400, headers: corsHeaders },
+      );
+    }
+
     const risultato = await gestoreAuleControl.creaAula({
       istitutoId: utente.istitutoId,
       classe,
@@ -73,7 +102,9 @@ export async function POST(request: NextRequest) {
         message.includes('compreso') ||
         message.includes('carattere') ||
         message.includes('almeno') ||
-        message.includes('Formato e-mail')
+        message.includes('Formato e-mail') ||
+        message.includes('presente sia tra') ||
+        message.includes('docenti sia tra')
       ) {
         status = 400;
       }

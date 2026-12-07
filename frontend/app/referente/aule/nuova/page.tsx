@@ -501,24 +501,28 @@ export default function NuovaAulaPage(): React.JSX.Element {
             </p>
 
             {/* Footer Step 1 */}
-            <div className="pt-8 mt-6 border-t border-stone-100 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setShowCancelModal(true)}
-                className="min-w-32 px-5 py-2.5 rounded-xl border border-red-300 bg-white hover:bg-red-50 active:scale-[0.99] text-red-700 text-xs font-bold transition cursor-pointer"
-              >
-                Annulla
-              </button>
+            <div className="pt-8 mt-6 border-t border-stone-100 grid grid-cols-3 items-center">
+              <div className="justify-self-start">
+                <button
+                  type="button"
+                  onClick={() => setShowCancelModal(true)}
+                  className="min-w-32 px-5 py-2.5 rounded-xl border border-red-300 bg-white hover:bg-red-50 active:scale-[0.99] text-red-700 text-xs font-bold transition cursor-pointer"
+                >
+                  Annulla
+                </button>
+              </div>
 
-              <span className="text-xs font-medium text-stone-500">1 di 3</span>
+              <div className="justify-self-center" />
 
-              <button
-                type="button"
-                onClick={handleNextFromStep1}
-                className="min-w-32 px-6 py-2.5 rounded-xl bg-[#C24E00] hover:bg-orange-800 active:scale-[0.99] text-white text-xs font-bold transition shadow-xs cursor-pointer"
-              >
-                Avanti
-              </button>
+              <div className="justify-self-end">
+                <button
+                  type="button"
+                  onClick={handleNextFromStep1}
+                  className="min-w-32 px-6 py-2.5 rounded-xl bg-[#C24E00] hover:bg-orange-800 active:scale-[0.99] text-white text-xs font-bold transition shadow-xs cursor-pointer"
+                >
+                  Avanti
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -605,24 +609,36 @@ export default function NuovaAulaPage(): React.JSX.Element {
             )}
 
             {/* Footer Step 2 */}
-            <div className="pt-6 mt-6 border-t border-stone-100 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="min-w-32 px-5 py-2.5 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 active:scale-[0.99] text-blue-700 text-xs font-bold transition cursor-pointer"
-              >
-                Indietro
-              </button>
+            <div className="pt-6 mt-6 border-t border-stone-100 grid grid-cols-3 items-center">
+              <div className="justify-self-start">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="min-w-32 px-5 py-2.5 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 active:scale-[0.99] text-blue-700 text-xs font-bold transition cursor-pointer"
+                >
+                  Indietro
+                </button>
+              </div>
 
-              <span className="text-xs font-medium text-stone-500">2 di 3</span>
+              <div className="justify-self-center">
+                <button
+                  type="button"
+                  onClick={() => setShowCancelModal(true)}
+                  className="min-w-32 px-5 py-2.5 rounded-xl border border-red-300 bg-white hover:bg-red-50 active:scale-[0.99] text-red-700 text-xs font-bold transition cursor-pointer"
+                >
+                  Annulla
+                </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={handleNextFromStep2}
-                className="min-w-32 px-6 py-2.5 rounded-xl bg-[#C24E00] hover:bg-orange-800 active:scale-[0.99] text-white text-xs font-bold transition shadow-xs cursor-pointer"
-              >
-                Avanti
-              </button>
+              <div className="justify-self-end">
+                <button
+                  type="button"
+                  onClick={handleNextFromStep2}
+                  className="min-w-32 px-6 py-2.5 rounded-xl bg-[#C24E00] hover:bg-orange-800 active:scale-[0.99] text-white text-xs font-bold transition shadow-xs cursor-pointer"
+                >
+                  Avanti
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -709,26 +725,39 @@ export default function NuovaAulaPage(): React.JSX.Element {
             )}
 
             {/* Footer Step 3 */}
-            <div className="pt-6 mt-6 border-t border-stone-100 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                disabled={submitting}
-                className="min-w-32 px-5 py-2.5 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 active:scale-[0.99] text-blue-700 text-xs font-bold transition cursor-pointer disabled:opacity-50"
-              >
-                Indietro
-              </button>
+            <div className="pt-6 mt-6 border-t border-stone-100 grid grid-cols-3 items-center">
+              <div className="justify-self-start">
+                <button
+                  type="button"
+                  onClick={() => setStep(2)}
+                  disabled={submitting}
+                  className="min-w-32 px-5 py-2.5 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 active:scale-[0.99] text-blue-700 text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                >
+                  Indietro
+                </button>
+              </div>
 
-              <span className="text-xs font-medium text-stone-500">3 di 3</span>
+              <div className="justify-self-center">
+                <button
+                  type="button"
+                  onClick={() => setShowCancelModal(true)}
+                  disabled={submitting}
+                  className="min-w-32 px-5 py-2.5 rounded-xl border border-red-300 bg-white hover:bg-red-50 active:scale-[0.99] text-red-700 text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                >
+                  Annulla
+                </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={handleOpenCreateConfirm}
-                disabled={submitting}
-                className="min-w-32 px-6 py-2.5 rounded-xl bg-[#C24E00] hover:bg-orange-800 active:scale-[0.99] text-white text-xs font-bold transition shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                {submitting ? 'Creazione...' : 'Crea Aula'}
-              </button>
+              <div className="justify-self-end">
+                <button
+                  type="button"
+                  onClick={handleOpenCreateConfirm}
+                  disabled={submitting}
+                  className="min-w-32 px-6 py-2.5 rounded-xl bg-[#C24E00] hover:bg-orange-800 active:scale-[0.99] text-white text-xs font-bold transition shadow-xs cursor-pointer disabled:opacity-50"
+                >
+                  {submitting ? 'Creazione...' : 'Crea Aula'}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -763,7 +792,7 @@ export default function NuovaAulaPage(): React.JSX.Element {
               <button
                 type="button"
                 onClick={() => setShowCancelModal(false)}
-                className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold transition cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 text-blue-700 text-xs font-semibold transition cursor-pointer"
               >
                 Continua
               </button>
