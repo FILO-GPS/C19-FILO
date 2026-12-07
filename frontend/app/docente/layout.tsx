@@ -11,6 +11,8 @@ interface AulaItem {
   istituto?: { nome: string };
 }
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
 function DocenteLayoutInner({ children }: { children: React.ReactNode }) {
   const [aule, setAule] = useState<AulaItem[]>([]);
   const pathname = usePathname();
@@ -20,8 +22,6 @@ function DocenteLayoutInner({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     async function loadAuleDynamic() {
       try {
-        const baseUrl =
-          process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
         const token =
           typeof window !== 'undefined' ? localStorage.getItem('token') : null;
         const headers: Record<string, string> = {
@@ -31,7 +31,7 @@ function DocenteLayoutInner({ children }: { children: React.ReactNode }) {
           headers['Authorization'] = `Bearer ${token}`;
         }
 
-        const sessionRes = await fetch(`${baseUrl}/auth/sessione`, {
+        const sessionRes = await fetch(`${API_BASE_URL}/api/auth/sessione`, {
           method: 'GET',
           headers,
           credentials: 'include',
@@ -48,8 +48,8 @@ function DocenteLayoutInner({ children }: { children: React.ReactNode }) {
         }
 
         const url = docenteId
-          ? `${baseUrl}/gde/aule?docenteId=${docenteId}`
-          : `${baseUrl}/gde/aule`;
+          ? `${API_BASE_URL}/api/gde/aule?docenteId=${docenteId}`
+          : `${API_BASE_URL}/api/gde/aule`;
         const res = await fetch(url, {
           method: 'GET',
           headers,

@@ -16,6 +16,8 @@ export interface AppShellProps {
   children: React.ReactNode;
 }
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
 export default function AppShell({
   navItems: propNavItems,
   children,
@@ -26,8 +28,6 @@ export default function AppShell({
   useEffect(() => {
     async function verifySession() {
       try {
-        const baseUrl =
-          process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
         const token =
           typeof window !== 'undefined' ? localStorage.getItem('token') : null;
         const headers: Record<string, string> = {
@@ -37,7 +37,7 @@ export default function AppShell({
           headers['Authorization'] = `Bearer ${token}`;
         }
 
-        const res = await fetch(`${baseUrl}/auth/sessione`, {
+        const res = await fetch(`${API_BASE_URL}/api/auth/sessione`, {
           method: 'GET',
           headers,
           credentials: 'include',
@@ -87,8 +87,6 @@ export default function AppShell({
     }
   }
 
-  const API_BASE_URL =
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
   const router = useRouter();
 
   const handleLogout = async () => {

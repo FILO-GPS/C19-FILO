@@ -3,15 +3,18 @@ import type { ReportIndividualeDTO } from '../../../backend/src/control/report.c
 export async function fetchReportIndividuale(
   elaboratoId: string,
 ): Promise<ReportIndividualeDTO> {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
-  const response = await fetch(`${baseUrl}/elaborati/${elaboratoId}/report`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+  const baseUrl = apiUrl.replace(/\/api\/?$/, '');
+  const response = await fetch(
+    `${baseUrl}/api/elaborati/${elaboratoId}/report`,
+    {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
     },
-    credentials: 'include',
-  });
+  );
 
   if (!response.ok) {
     const errorBody = await response

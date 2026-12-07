@@ -1,59 +1,120 @@
 export const runtime = 'nodejs';
 
+import { NextRequest, NextResponse } from 'next/server';
 import {
   creaAttivita,
   getAttivitaDocente,
 } from '../../../../src/control/AttivitaControl';
+import { richiediRuolo } from '../../../../src/control/authGuard';
+import { RuoloUtente } from '../../../../src/generated/prisma/client';
+import { getCorsHeaders } from '../../auth/cors';
 
-function corsHeaders() {
-  return {
-    'Access-Control-Allow-Origin': 'http://localhost:3000',
-    'Access-Control-Allow-Credentials': 'true',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-  };
-}
-
-export async function OPTIONS() {
-  return new Response(null, {
+export async function OPTIONS(request: NextRequest): Promise<NextResponse> {
+  return new NextResponse(null, {
     status: 204,
-    headers: corsHeaders(),
+    headers: getCorsHeaders(request),
   });
 }
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  const corsHeaders = getCorsHeaders(request);
   try {
+    const utente = await richiediRuolo(request, [
+      RuoloUtente.DOCENTE,
+      RuoloUtente.REFERENTE_ISTITUTO,
+      RuoloUtente.GESTORE_FILO,
+    ]);
+
     const url = new URL(request.url);
-    const docenteId = url.searchParams.get('docenteId');
-    if (!docenteId) {
-      return Response.json(
-        { error: 'Parametro docenteId obbligatorio.' },
-        { status: 400, headers: corsHeaders() },
+    const docenteIdParam = url.searchParams.get('docenteId');
+
+    if (
+      utente.ruolo === RuoloUtente.DOCENTE &&
+      docenteIdParam &&
+      docenteIdParam !== utente.id
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Non sei autorizzato a visualizzare le attività di un altro docente.',
+        },
+        { status: 403, headers: corsHeaders },
       );
     }
-    const attivita = await getAttivitaDocente(docenteId);
-    return Response.json(attivita, { status: 200, headers: corsHeaders() });
+
+    const targetDocenteId =
+      utente.ruolo === RuoloUtente.DOCENTE
+        ? utente.id
+        : docenteIdParam || utente.id;
+
+    const attivita = await getAttivitaDocente(targetDocenteId);
+    return NextResponse.json(attivita, { status: 200, headers: corsHeaders });
   } catch (error: unknown) {
+    const status = (error as { status?: number }).status ?? 500;
     const message =
       error instanceof Error ? error.message : 'Errore imprevisto.';
-    return Response.json(
+    return NextResponse.json(
       { error: message },
-      { status: 500, headers: corsHeaders() },
+      {
+        status: status === 401 || status === 403 ? status : 500,
+        headers: corsHeaders,
+      },
     );
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const corsHeaders = getCorsHeaders(request);
   try {
-    const body = await request.json();
-    const attivita = await creaAttivita(body);
-    return Response.json(attivita, { status: 201, headers: corsHeaders() });
+    const utente = await richiediRuolo(request, [
+      RuoloUtente.DOCENTE,
+      RuoloUtente.REFERENTE_ISTITUTO,
+      RuoloUtente.GESTORE_FILO,
+    ]);
+
+    const rawBody = await request.json();
+    const body =
+      typeof rawBody === 'object' && rawBody !== null
+        ? (rawBody as Record<string, unknown>)
+        : {};
+
+    if (
+      utente.ruolo === RuoloUtente.DOCENTE &&
+      typeof body.docenteId === 'string' &&
+      body.docenteId !== utente.id
+    ) {
+      return NextResponse.json(
+        {
+          error: 'Non sei autorizzato a creare attività per un altro docente.',
+        },
+        { status: 403, headers: corsHeaders },
+      );
+    }
+
+    const payload = {
+      ...body,
+      docenteId:
+        utente.ruolo === RuoloUtente.DOCENTE
+          ? utente.id
+          : typeof body.docenteId === 'string' && body.docenteId
+            ? body.docenteId
+            : utente.id,
+    };
+
+    const attivita = await creaAttivita(
+      payload as Parameters<typeof creaAttivita>[0],
+    );
+    return NextResponse.json(attivita, { status: 201, headers: corsHeaders });
   } catch (error: unknown) {
+    const status = (error as { status?: number }).status ?? 400;
     const message =
       error instanceof Error ? error.message : 'Errore imprevisto.';
-    return Response.json(
+    return NextResponse.json(
       { error: message },
-      { status: 400, headers: corsHeaders() },
+      {
+        status: status === 401 || status === 403 ? status : 400,
+        headers: corsHeaders,
+      },
     );
   }
 }

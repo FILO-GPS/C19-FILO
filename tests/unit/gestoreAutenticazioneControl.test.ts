@@ -120,7 +120,7 @@ describe('TST-GUI-02: Unit Testing - GestoreAutenticazioneControl (UC_GUI_2)', (
         password,
       );
       expect(res.success).toBe(true);
-      expect(res.redirectUrl).toBe('/dashboard/studente');
+      expect(res.redirectUrl).toBe('/studente/dashboard');
     });
 
     it('TC_2.12: login riuscito (DOCENTE)', async () => {
@@ -145,7 +145,7 @@ describe('TST-GUI-02: Unit Testing - GestoreAutenticazioneControl (UC_GUI_2)', (
         password,
       );
       expect(res.success).toBe(true);
-      expect(res.redirectUrl).toBe('/dashboard/docente');
+      expect(res.redirectUrl).toBe('/docente/dashboard');
     });
 
     it('TC_2.13: login riuscito (64 caratteri, GESTORE_FILO)', async () => {
@@ -168,7 +168,7 @@ describe('TST-GUI-02: Unit Testing - GestoreAutenticazioneControl (UC_GUI_2)', (
 
       const res = await control.effettuaLogin('gestore@filo.it', password);
       expect(res.success).toBe(true);
-      expect(res.redirectUrl).toBe('/dashboard/gestore');
+      expect(res.redirectUrl).toBe('/gestore/dashboard');
     });
   });
 });

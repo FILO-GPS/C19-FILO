@@ -20,7 +20,6 @@ interface AttivitaItem {
     istituto?: { nome: string };
   };
   docente?: { nome: string; cognome: string };
-  pinAttivita?: { codice: string };
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -113,7 +112,7 @@ function StudenteDashboardContent() {
     setPinError(null);
   };
 
-  const handleVerifyPin = (e: React.FormEvent) => {
+  const handleVerifyPin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pinModalAttivita) return;
     const trimmed = pinInput.trim();
@@ -121,17 +120,38 @@ function StudenteDashboardContent() {
       setPinError('Inserisci il codice PIN fornito dal docente.');
       return;
     }
-    const expectedPin = pinModalAttivita.pinAttivita?.codice;
-    if (expectedPin && trimmed !== expectedPin) {
-      setPinError('Codice PIN non valido. Riprova.');
-      return;
+    try {
+      const token = localStorage.getItem('token');
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(
+        `${API_BASE_URL}/api/studente/attivita/${pinModalAttivita.id}/verifica-pin`,
+        {
+          method: 'POST',
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({ pin: trimmed }),
+        },
+      );
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setPinError(data.error || 'Codice PIN non valido. Riprova.');
+        return;
+      }
+
+      setUnlockedIds((prev) => ({ ...prev, [pinModalAttivita.id]: true }));
+      const unlocked = pinModalAttivita;
+      setPinModalAttivita(null);
+      setPinInput('');
+      setPinError(null);
+      setSelectedAttivitaModal(unlocked);
+    } catch {
+      setPinError('Errore di connessione durante la verifica del PIN.');
     }
-    setUnlockedIds((prev) => ({ ...prev, [pinModalAttivita.id]: true }));
-    const unlocked = pinModalAttivita;
-    setPinModalAttivita(null);
-    setPinInput('');
-    setPinError(null);
-    setSelectedAttivitaModal(unlocked);
   };
 
   if (loading) {
@@ -323,7 +343,7 @@ function StudenteDashboardContent() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {attivitaDelGiorno.map((attivita, index) => {
                   const isUnlocked = Boolean(unlockedIds[attivita.id]);
-                  const requiresPin = index === 0 && !isUnlocked;
+                  const requiresPin = !isUnlocked;
 
                   return (
                     <div
@@ -504,47 +524,60 @@ function StudenteDashboardContent() {
               </div>
             ) : (
               <div className="divide-y divide-stone-100">
-                {displayedAttivita.map((attivita) => (
-                  <div
-                    key={attivita.id}
-                    className="p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-stone-50/50 transition"
-                  >
-                    <div className="space-y-1.5 max-w-2xl">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-md">
-                          {attivita.aula
-                            ? `${attivita.aula.classe}ª${attivita.aula.sezione}`
-                            : 'Aula'}
-                        </span>
-                        <span className="text-xs text-stone-500">
-                          Docente:{' '}
-                          {attivita.docente
-                            ? `${attivita.docente.nome} ${attivita.docente.cognome}`
-                            : 'N/D'}
-                        </span>
+                {displayedAttivita.map((attivita) => {
+                  const isUnlocked = Boolean(unlockedIds[attivita.id]);
+                  return (
+                    <div
+                      key={attivita.id}
+                      className="p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-stone-50/50 transition"
+                    >
+                      <div className="space-y-1.5 max-w-2xl">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-md">
+                            {attivita.aula
+                              ? `${attivita.aula.classe}ª${attivita.aula.sezione}`
+                              : 'Aula'}
+                          </span>
+                          <span className="text-xs text-stone-500">
+                            Docente:{' '}
+                            {attivita.docente
+                              ? `${attivita.docente.nome} ${attivita.docente.cognome}`
+                              : 'N/D'}
+                          </span>
+                        </div>
+                        <h3 className="text-lg font-bold text-stone-900">
+                          {attivita.titolo}
+                        </h3>
+                        <p className="text-xs text-stone-600 line-clamp-2">
+                          {attivita.descrizione || attivita.obiettiviDidattici}
+                        </p>
+                        <p className="text-xs text-stone-400">
+                          Tempo limite: {attivita.tempoLimite} minuti
+                        </p>
                       </div>
-                      <h3 className="text-lg font-bold text-stone-900">
-                        {attivita.titolo}
-                      </h3>
-                      <p className="text-xs text-stone-600 line-clamp-2">
-                        {attivita.descrizione || attivita.obiettiviDidattici}
-                      </p>
-                      <p className="text-xs text-stone-400">
-                        Tempo limite: {attivita.tempoLimite} minuti
-                      </p>
-                    </div>
 
-                    <div className="flex items-center gap-2.5 self-end md:self-center">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenPinModal(attivita)}
-                        className="text-xs font-semibold text-orange-700 bg-orange-50 hover:bg-orange-100 px-3.5 py-2 rounded-lg border border-orange-200 transition"
-                      >
-                        Inserisci PIN
-                      </button>
+                      <div className="flex items-center gap-2.5 self-end md:self-center">
+                        {isUnlocked ? (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAttivitaModal(attivita)}
+                            className="text-xs font-semibold text-stone-900 bg-stone-100 hover:bg-stone-200 px-3.5 py-2 rounded-lg border border-stone-200 transition"
+                          >
+                            Apri attività
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPinModal(attivita)}
+                            className="text-xs font-semibold text-orange-700 bg-orange-50 hover:bg-orange-100 px-3.5 py-2 rounded-lg border border-orange-200 transition"
+                          >
+                            Inserisci PIN
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

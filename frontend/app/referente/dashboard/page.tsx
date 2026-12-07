@@ -111,7 +111,7 @@ export default function ReferenteDashboardPage() {
   return (
     <AppShell navItems={navItems}>
       <div className="space-y-6 max-w-6xl mx-auto">
-        <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs flex justify-between items-center">
+        <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-orange-700">
               FILO · Area Referente Istituto
@@ -124,6 +124,13 @@ export default function ReferenteDashboardPage() {
               tuo istituto.
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => router.push('/referente/aule/nuova')}
+            className="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold shadow-xs transition cursor-pointer shrink-0"
+          >
+            + Nuova Classe
+          </button>
         </div>
 
         {error && (
@@ -133,21 +140,24 @@ export default function ReferenteDashboardPage() {
         )}
 
         <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
-          <div className="px-6 py-4 border-b border-stone-200 bg-stone-50/50">
+          <div className="px-6 py-4 border-b border-stone-200 bg-stone-50/50 flex justify-between items-center">
             <h2 className="text-base font-bold text-stone-900">
               Aule Virtuali dell’Istituto ({auleList.length})
             </h2>
           </div>
 
-          {loading ? (
-            <div className="p-8 text-center text-sm text-stone-500">
-              Caricamento aule in corso...
-            </div>
-          ) : auleList.length === 0 ? (
-            <div className="p-12 text-center">
+          {auleList.length === 0 ? (
+            <div className="p-12 text-center space-y-3">
               <p className="text-sm font-medium text-stone-600">
                 Nessuna aula virtuale trovata per questo istituto.
               </p>
+              <button
+                type="button"
+                onClick={() => router.push('/referente/aule/nuova')}
+                className="px-4 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-semibold transition cursor-pointer"
+              >
+                + Crea la prima classe
+              </button>
             </div>
           ) : (
             <div className="divide-y divide-stone-100">

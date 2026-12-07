@@ -51,10 +51,7 @@ interface ReportCardItem {
   studenteEmail: string;
 }
 
-const RAW_API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  'http://localhost:3001';
+const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 const API_BASE_URL = RAW_API_URL.replace(/\/api\/?$/, '');
 
 function isSameLocalDay(dateInput?: string): boolean {

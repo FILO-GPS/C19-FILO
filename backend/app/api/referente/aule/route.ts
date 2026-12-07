@@ -2,6 +2,8 @@ export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../src/storage';
+import { richiediRuolo } from '../../../../src/control/authGuard';
+import { RuoloUtente } from '../../../../src/generated/prisma/client';
 import { getCorsHeaders } from '../../auth/cors';
 
 export async function OPTIONS(request: NextRequest): Promise<NextResponse> {
@@ -14,48 +16,27 @@ export async function OPTIONS(request: NextRequest): Promise<NextResponse> {
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const corsHeaders = getCorsHeaders(request);
   try {
+    const utente = await richiediRuolo(request, [
+      RuoloUtente.REFERENTE_ISTITUTO,
+      RuoloUtente.GESTORE_FILO,
+      RuoloUtente.DOCENTE,
+    ]);
+
     const { searchParams } = new URL(request.url);
-    const istitutoId = searchParams.get('istitutoId');
-    const referenteId = searchParams.get('referenteId');
+    const istitutoIdParam = searchParams.get('istitutoId');
+    const referenteIdParam = searchParams.get('referenteId');
 
-    let targetIstitutoId = istitutoId;
+    const targetIstitutoId =
+      istitutoIdParam ||
+      referenteIdParam ||
+      (utente.ruolo === 'REFERENTE_ISTITUTO' ? utente.istitutoId : null);
 
-    if (!targetIstitutoId && referenteId) {
-      const referente = await prisma.accountUtente.findUnique({
-        where: { id: referenteId },
-        select: { istitutoId: true, ruolo: true },
-      });
-      if (
-        referente &&
-        referente.ruolo === 'REFERENTE_ISTITUTO' &&
-        referente.istitutoId
-      ) {
-        targetIstitutoId = referente.istitutoId;
-      }
+    if (!targetIstitutoId) {
+      return NextResponse.json([], { status: 200, headers: corsHeaders });
     }
-
-    const authHeader = request.headers.get('authorization');
-    if (!targetIstitutoId && authHeader) {
-      const token = authHeader.replace('Bearer ', '').trim();
-      const sessione = await prisma.sessioneUtente.findUnique({
-        where: { tokenSessione: token },
-        include: { account: { select: { istitutoId: true, ruolo: true } } },
-      });
-      if (
-        sessione?.account &&
-        sessione.account.ruolo === 'REFERENTE_ISTITUTO' &&
-        sessione.account.istitutoId
-      ) {
-        targetIstitutoId = sessione.account.istitutoId;
-      }
-    }
-
-    const whereIstituto = targetIstitutoId
-      ? { istitutoId: targetIstitutoId }
-      : {};
 
     const aule = await prisma.aulaVirtuale.findMany({
-      where: whereIstituto,
+      where: { istitutoId: targetIstitutoId },
       include: {
         istituto: true,
         docenti: {
@@ -74,16 +55,20 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         },
         attivita: true,
       },
-      orderBy: { classe: 'asc' },
+      orderBy: [{ classe: 'asc' }, { sezione: 'asc' }],
     });
 
     return NextResponse.json(aule, { status: 200, headers: corsHeaders });
   } catch (error: unknown) {
+    const status = (error as { status?: number }).status ?? 400;
     const message =
       error instanceof Error ? error.message : 'Errore imprevisto.';
     return NextResponse.json(
       { error: message },
-      { status: 500, headers: corsHeaders },
+      {
+        status: status === 401 || status === 403 ? status : 400,
+        headers: corsHeaders,
+      },
     );
   }
 }

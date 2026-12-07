@@ -1,50 +1,61 @@
 export const runtime = 'nodejs';
 
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../src/storage';
+import { richiediRuolo } from '../../../../src/control/authGuard';
+import { RuoloUtente } from '../../../../src/generated/prisma/client';
+import { getCorsHeaders } from '../../auth/cors';
 
-function corsHeaders() {
-  return {
-    'Access-Control-Allow-Origin': 'http://localhost:3000',
-    'Access-Control-Allow-Credentials': 'true',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-  };
-}
-
-export async function OPTIONS() {
-  return new Response(null, {
+export async function OPTIONS(request: NextRequest): Promise<NextResponse> {
+  return new NextResponse(null, {
     status: 204,
-    headers: corsHeaders(),
+    headers: getCorsHeaders(request),
   });
 }
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  const corsHeaders = getCorsHeaders(request);
   try {
-    const url = new URL(request.url);
-    const docenteId = url.searchParams.get('docenteId');
+    const utente = await richiediRuolo(request, [
+      RuoloUtente.DOCENTE,
+      RuoloUtente.REFERENTE_ISTITUTO,
+      RuoloUtente.GESTORE_FILO,
+    ]);
+
+    const { searchParams } = new URL(request.url);
+    const docenteIdParam = searchParams.get('docenteId');
+    const targetDocenteId =
+      docenteIdParam || (utente.ruolo === 'DOCENTE' ? utente.id : null);
 
     let aule: Array<Record<string, unknown>> = [];
-    if (docenteId) {
+    if (targetDocenteId) {
       const relazioni = await prisma.aulaDocente.findMany({
-        where: { docenteId },
+        where: { docenteId: targetDocenteId },
         include: { aula: { include: { istituto: true } } },
       });
       aule = relazioni.map((r) => r.aula);
-    }
-
-    if (!docenteId || aule.length === 0) {
+    } else if (utente.ruolo === 'REFERENTE_ISTITUTO' && utente.istitutoId) {
+      aule = await prisma.aulaVirtuale.findMany({
+        where: { istitutoId: utente.istitutoId },
+        include: { istituto: true },
+      });
+    } else if (utente.ruolo === 'GESTORE_FILO') {
       aule = await prisma.aulaVirtuale.findMany({
         include: { istituto: true },
       });
     }
 
-    return Response.json(aule, { status: 200, headers: corsHeaders() });
+    return NextResponse.json(aule, { status: 200, headers: corsHeaders });
   } catch (error: unknown) {
+    const status = (error as { status?: number }).status ?? 400;
     const message =
       error instanceof Error ? error.message : 'Errore imprevisto.';
-    return Response.json(
+    return NextResponse.json(
       { error: message },
-      { status: 500, headers: corsHeaders() },
+      {
+        status: status === 401 || status === 403 ? status : 400,
+        headers: corsHeaders,
+      },
     );
   }
 }
