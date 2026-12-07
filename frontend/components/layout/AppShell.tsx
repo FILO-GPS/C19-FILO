@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export interface NavItem {
   label: string;
@@ -85,6 +86,35 @@ export default function AppShell({
         break;
     }
   }
+
+  const API_BASE_URL =
+    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    try {
+      const token =
+        typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      await fetch(`${API_BASE_URL}/api/auth/logout`, {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+      });
+    } catch {
+      // Ignora eventuali errori di rete in logout
+    } finally {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('token');
+      }
+      router.replace('/login');
+    }
+  };
 
   const profiloHref =
     ruolo === 'STUDENTE'
@@ -187,10 +217,10 @@ export default function AppShell({
               </Link>
             ))}
           </nav>
-          <div className="w-full px-2 flex flex-col items-center">
+          <div className="w-full px-2 flex flex-col items-center space-y-2">
             <Link
               href={profiloHref}
-              className="w-16 h-16 rounded-full flex flex-col items-center justify-center gap-1 text-gray-500 hover:text-[#C24E00] hover:bg-[#FCECE3]/70 transition-colors text-xs font-medium"
+              className="w-16 h-16 rounded-2xl flex flex-col items-center justify-center gap-1 text-gray-500 hover:text-[#C24E00] hover:bg-[#FCECE3]/70 transition-colors text-xs font-medium"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -208,6 +238,29 @@ export default function AppShell({
               </svg>
               <span>Profilo</span>
             </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Esci dalla piattaforma"
+              aria-label="Esci dalla piattaforma"
+              className="w-16 h-16 rounded-2xl flex flex-col items-center justify-center gap-1 text-red-500 hover:text-red-700 hover:bg-red-50 transition-colors text-xs font-medium"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.8}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                />
+              </svg>
+              <span>Esci</span>
+            </button>
           </div>
         </aside>
         <main className="flex-1 overflow-y-auto p-8 bg-[#FAF6F0]">

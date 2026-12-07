@@ -18,18 +18,41 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const istitutoId = searchParams.get('istitutoId');
     const referenteId = searchParams.get('referenteId');
 
-    let whereIstituto = {};
-    if (istitutoId) {
-      whereIstituto = { id: istitutoId };
-    } else if (referenteId) {
+    let targetIstitutoId = istitutoId;
+
+    if (!targetIstitutoId && referenteId) {
       const referente = await prisma.accountUtente.findUnique({
         where: { id: referenteId },
-        select: { istitutoId: true },
+        select: { istitutoId: true, ruolo: true },
       });
-      if (referente?.istitutoId) {
-        whereIstituto = { id: referente.istitutoId };
+      if (
+        referente &&
+        referente.ruolo === 'REFERENTE_ISTITUTO' &&
+        referente.istitutoId
+      ) {
+        targetIstitutoId = referente.istitutoId;
       }
     }
+
+    const authHeader = request.headers.get('authorization');
+    if (!targetIstitutoId && authHeader) {
+      const token = authHeader.replace('Bearer ', '').trim();
+      const sessione = await prisma.sessioneUtente.findUnique({
+        where: { tokenSessione: token },
+        include: { account: { select: { istitutoId: true, ruolo: true } } },
+      });
+      if (
+        sessione?.account &&
+        sessione.account.ruolo === 'REFERENTE_ISTITUTO' &&
+        sessione.account.istitutoId
+      ) {
+        targetIstitutoId = sessione.account.istitutoId;
+      }
+    }
+
+    const whereIstituto = targetIstitutoId
+      ? { istitutoId: targetIstitutoId }
+      : {};
 
     const aule = await prisma.aulaVirtuale.findMany({
       where: whereIstituto,
