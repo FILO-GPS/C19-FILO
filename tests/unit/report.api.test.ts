@@ -21,9 +21,7 @@ vi.mock('../../backend/src/control/authGuard', async () => {
       return {
         id: req.headers.get('x-user-id') || 'docente-1',
         ruolo: (req.headers.get('x-user-role') || 'DOCENTE') as
-          | 'DOCENTE'
-          | 'STUDENTE'
-          | 'REFERENTE',
+          'DOCENTE' | 'STUDENTE' | 'REFERENTE',
         istitutoId: req.headers.get('x-istituto-id') || 'istituto-1',
       };
     }),
@@ -38,9 +36,7 @@ vi.mock('../../backend/src/control/authGuard', async () => {
       return {
         id: req.headers.get('x-user-id') || 'docente-1',
         ruolo: (req.headers.get('x-user-role') || 'DOCENTE') as
-          | 'DOCENTE'
-          | 'STUDENTE'
-          | 'REFERENTE',
+          'DOCENTE' | 'STUDENTE' | 'REFERENTE',
         istitutoId: req.headers.get('x-istituto-id') || 'istituto-1',
       };
     }),
