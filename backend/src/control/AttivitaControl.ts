@@ -256,6 +256,11 @@ export async function creaAttivita(dto: CreaAttivitaDto) {
   if (!dto.titolo || dto.titolo.trim() === '') {
     throw new ValidationError('Il titolo non può essere vuoto.');
   }
+  if (!dto.obiettiviDidattici || dto.obiettiviDidattici.trim().length === 0) {
+    throw new ValidationError(
+      'Gli obiettivi didattici non possono essere vuoti.',
+    );
+  }
   if (
     typeof dto.tempoLimite !== 'number' ||
     !Number.isInteger(dto.tempoLimite) ||
