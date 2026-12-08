@@ -5,10 +5,21 @@ import {
   GIPContextError,
   GIPValidationError,
 } from '../../../../src/model';
+import { getCorsHeaders } from '../../auth/cors';
 
 export const runtime = 'nodejs';
 
+export async function OPTIONS(request: NextRequest): Promise<NextResponse> {
+  return new NextResponse(null, {
+    status: 204,
+    headers: getCorsHeaders(request),
+  });
+}
+
 export async function POST(request: NextRequest) {
+  const corsHeaders = getCorsHeaders(request);
+  const responseHeaders = { ...corsHeaders, 'Cache-Control': 'no-store' };
+
   try {
     let jsonBody: unknown;
     try {
@@ -19,7 +30,7 @@ export async function POST(request: NextRequest) {
           error: 'INVALID_JSON',
           message: 'Payload JSON non valido o malformato',
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -29,7 +40,7 @@ export async function POST(request: NextRequest) {
           error: 'INVALID_PAYLOAD',
           message: 'Il payload deve essere un oggetto JSON',
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -44,7 +55,7 @@ export async function POST(request: NextRequest) {
           error: 'INVALID_REGISTRO_ID',
           message: 'registroId deve essere una stringa non vuota',
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -55,7 +66,7 @@ export async function POST(request: NextRequest) {
           error: 'INVALID_SCELTA_SOCRATICA',
           message: 'sceltaSocratica non valida',
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -69,7 +80,7 @@ export async function POST(request: NextRequest) {
           error: 'INVALID_TESTO_RIFORMULATO',
           message: 'testoRiformulato deve essere stringa, null o undefined',
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -81,19 +92,19 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { ok: true, registroId },
-      { status: 200, headers: { 'Cache-Control': 'no-store' } },
+      { status: 200, headers: responseHeaders },
     );
   } catch (err) {
     if (err instanceof GIPContextError) {
       return NextResponse.json(
         { error: err.name, message: err.message },
-        { status: 404, headers: { 'Cache-Control': 'no-store' } },
+        { status: 404, headers: responseHeaders },
       );
     }
     if (err instanceof GIPValidationError) {
       return NextResponse.json(
         { error: err.name, message: err.message },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
     return NextResponse.json(
@@ -101,7 +112,7 @@ export async function POST(request: NextRequest) {
         error: 'INTERNAL_ERROR',
         message: err instanceof Error ? err.message : 'Errore imprevisto',
       },
-      { status: 500, headers: { 'Cache-Control': 'no-store' } },
+      { status: 500, headers: responseHeaders },
     );
   }
 }

@@ -1,10 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gipControl } from '../../../../src/control';
 import { GIPContextError, GIPValidationError } from '../../../../src/model';
+import { getCorsHeaders } from '../../auth/cors';
 
 export const runtime = 'nodejs';
 
+export async function OPTIONS(request: NextRequest): Promise<NextResponse> {
+  return new NextResponse(null, {
+    status: 204,
+    headers: getCorsHeaders(request),
+  });
+}
+
 export async function POST(request: NextRequest) {
+  const corsHeaders = getCorsHeaders(request);
+  const responseHeaders = { ...corsHeaders, 'Cache-Control': 'no-store' };
+
   try {
     let jsonBody: unknown;
     try {
@@ -15,7 +26,7 @@ export async function POST(request: NextRequest) {
           error: 'INVALID_JSON',
           message: 'Payload JSON non valido o malformato',
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -25,7 +36,7 @@ export async function POST(request: NextRequest) {
           error: 'INVALID_PAYLOAD',
           message: 'Il payload deve essere un oggetto JSON',
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -40,7 +51,7 @@ export async function POST(request: NextRequest) {
           error: 'INVALID_ELABORATO_ID',
           message: 'elaboratoId deve essere una stringa non vuota',
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -50,7 +61,7 @@ export async function POST(request: NextRequest) {
           error: 'INVALID_TESTO_ORIGINALE',
           message: 'testoOriginale deve essere una stringa non vuota',
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -64,7 +75,7 @@ export async function POST(request: NextRequest) {
           error: 'INVALID_SERVIZIO_AI',
           message: 'servizioAI deve essere una stringa se fornito',
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -76,19 +87,19 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(risultato, {
       status: 200,
-      headers: { 'Cache-Control': 'no-store' },
+      headers: responseHeaders,
     });
   } catch (err) {
     if (err instanceof GIPContextError) {
       return NextResponse.json(
         { error: err.name, message: err.message },
-        { status: 404, headers: { 'Cache-Control': 'no-store' } },
+        { status: 404, headers: responseHeaders },
       );
     }
     if (err instanceof GIPValidationError) {
       return NextResponse.json(
         { error: err.name, message: err.message },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
     return NextResponse.json(
@@ -99,7 +110,7 @@ export async function POST(request: NextRequest) {
         registroId: 'fail-open-fallback-id',
         reportId: 'fail-open-fallback-report',
       },
-      { status: 200, headers: { 'Cache-Control': 'no-store' } },
+      { status: 200, headers: responseHeaders },
     );
   }
 }
