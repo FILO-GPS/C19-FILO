@@ -1,4 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+
+vi.mock('../../backend/src/storage/prisma', () => ({
+  prisma: {},
+}));
+
 import { NextRequest } from 'next/server';
 import { POST as postAnalisi } from '../../backend/app/api/ai/analisi/route';
 import { POST as postInterazione } from '../../backend/app/api/ai/interazione/route';
