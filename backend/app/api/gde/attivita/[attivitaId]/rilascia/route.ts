@@ -15,7 +15,7 @@ export async function OPTIONS(request: NextRequest): Promise<NextResponse> {
 
 export async function POST(
   request: NextRequest,
-  context: { params: Promise<{ id: string }> },
+  context: { params: Promise<{ attivitaId: string }> },
 ): Promise<NextResponse> {
   const corsHeaders = getCorsHeaders(request);
   try {
@@ -24,15 +24,15 @@ export async function POST(
       RuoloUtente.REFERENTE_ISTITUTO,
       RuoloUtente.GESTORE_FILO,
     ]);
-    const { id } = await context.params;
-    if (!id) {
+    const { attivitaId } = await context.params;
+    if (!attivitaId) {
       return NextResponse.json(
         { error: 'ID attività obbligatorio.' },
         { status: 400, headers: corsHeaders },
       );
     }
 
-    const attivita = await rilasciaAttivita(id, utente.id);
+    const attivita = await rilasciaAttivita(attivitaId, utente.id);
     const pinCodice = attivita.pinAttivita?.codice ?? null;
     const responsePayload = {
       ...attivita,
