@@ -94,7 +94,12 @@ export default function EditAttivitaPage() {
         ...(q.tipo === 'MULTIPLA'
           ? {
               opzioni: q.opzioni,
-              indiceRispostaCorretta: q.indiceRispostaCorretta,
+              indiceRispostaCorretta:
+                typeof q.indiceRispostaCorretta === 'number' &&
+                !isNaN(q.indiceRispostaCorretta) &&
+                q.indiceRispostaCorretta >= 0
+                  ? q.indiceRispostaCorretta
+                  : undefined,
             }
           : {}),
       })),

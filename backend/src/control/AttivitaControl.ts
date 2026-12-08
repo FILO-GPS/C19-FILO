@@ -119,14 +119,19 @@ function validaQuesiti(quesiti: QuesitoAttivita[]): void {
         }
       }
       if (
-        typeof q.indiceRispostaCorretta !== 'number' ||
-        !Number.isInteger(q.indiceRispostaCorretta) ||
-        q.indiceRispostaCorretta < 0 ||
-        q.indiceRispostaCorretta >= q.opzioni.length
+        q.indiceRispostaCorretta !== undefined &&
+        q.indiceRispostaCorretta !== null
       ) {
-        throw new ValidationError(
-          'Indice risposta corretta non valido o fuori range per il quesito a risposta multipla.',
-        );
+        if (
+          typeof q.indiceRispostaCorretta !== 'number' ||
+          !Number.isInteger(q.indiceRispostaCorretta) ||
+          q.indiceRispostaCorretta < 0 ||
+          q.indiceRispostaCorretta >= q.opzioni.length
+        ) {
+          throw new ValidationError(
+            'Indice risposta corretta non valido o fuori range per il quesito a risposta multipla.',
+          );
+        }
       }
     } else if (q.tipologia !== 'RISPOSTA_APERTA') {
       throw new ValidationError(

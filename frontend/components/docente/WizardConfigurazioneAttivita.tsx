@@ -163,7 +163,7 @@ export default function WizardConfigurazioneAttivita({
               tipo: 'MULTIPLA',
               traccia: '',
               opzioni: ['', ''],
-              indiceRispostaCorretta: 0,
+              indiceRispostaCorretta: undefined,
               ordine: nextOrdine,
             },
       ],
@@ -678,9 +678,7 @@ export default function WizardConfigurazioneAttivita({
                       const newOpzioni = (q.opzioni ?? []).filter(
                         (_, i) => i !== opIndex,
                       );
-                      let newCorretta = q.indiceRispostaCorretta ?? 0;
-                      if (newCorretta === opIndex) newCorretta = 0;
-                      else if (newCorretta > opIndex) newCorretta--;
+                      const newCorretta = q.indiceRispostaCorretta;
 
                       updated[qIndex] = {
                         ...q,
