@@ -9,7 +9,7 @@ export function validateStep(
 
   if (targetStep === 1) {
     if (!formData.titolo.trim()) {
-      newErrors.titolo = 'Il titolo è obbligatorio.';
+      newErrors.titolo = ' Il titolo è obbligatorio.';
     }
     if (!formData.obiettivi.trim()) {
       newErrors.obiettivi = 'Gli obiettivi didattici sono obbligatori.';
@@ -39,13 +39,6 @@ export function validateStep(
           ) {
             newErrors[`quesito-${q.id}-opzioni`] =
               'I quesiti a risposta multipla richiedono almeno 2 opzioni non vuote.';
-          } else if (
-            q.indiceRispostaCorretta === undefined ||
-            q.indiceRispostaCorretta < 0 ||
-            q.indiceRispostaCorretta >= q.opzioni.length
-          ) {
-            newErrors[`quesito-${q.id}-opzioni`] =
-              'Selezionare una risposta corretta valida per ciascun quesito a risposta multipla.';
           }
         }
       });

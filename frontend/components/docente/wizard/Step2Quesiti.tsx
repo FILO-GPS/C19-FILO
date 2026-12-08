@@ -121,20 +121,6 @@ export function Step2Quesiti({
                           {letter}.
                         </span>
                         <input
-                          type="radio"
-                          name={`corretta-${q.id}`}
-                          disabled={isRilasciata}
-                          checked={q.indiceRispostaCorretta === opIndex}
-                          onChange={() =>
-                            onUpdateQuesito(
-                              qIndex,
-                              'indiceRispostaCorretta',
-                              opIndex,
-                            )
-                          }
-                          title="Imposta come corretta"
-                        />
-                        <input
                           type="text"
                           disabled={isRilasciata}
                           className="flex-1 border border-gray-300 rounded p-1 text-sm bg-white disabled:bg-gray-100 focus:outline-none focus:border-[#C24E00] focus:ring-2 focus:ring-[#C24E00]/25 transition-colors"

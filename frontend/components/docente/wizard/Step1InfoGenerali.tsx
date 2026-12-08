@@ -156,23 +156,47 @@ export function Step1InfoGenerali({
                 onClick={() =>
                   setFormData({
                     ...formData,
-                    tempoLimite: Math.max(1, formData.tempoLimite - 5),
+                    tempoLimite: Math.max(1, formData.tempoLimite - 1),
                   })
                 }
                 className="w-10 h-full flex items-center justify-center text-red-600 border-r border-gray-300 hover:bg-red-50 transition disabled:opacity-50 text-sm font-bold"
               >
                 −
               </button>
-              <span className="whitespace-nowrap px-4 text-sm font-medium text-gray-800">
-                {formData.tempoLimite} minuti
-              </span>
+              <div className="relative inline-flex items-center">
+                <input
+                  type="number"
+                  min={1}
+                  disabled={isRilasciata}
+                  value={
+                    Number.isNaN(formData.tempoLimite)
+                      ? ''
+                      : formData.tempoLimite
+                  }
+                  onChange={(e) => {
+                    const val = e.target.valueAsNumber;
+                    setFormData({
+                      ...formData,
+                      tempoLimite: Number.isNaN(val) ? NaN : val,
+                    });
+                    clearFieldError('tempoLimite');
+                  }}
+                  className="w-20 h-[40px] text-center text-sm font-medium text-gray-800 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <span className="whitespace-nowrap pr-3 text-sm font-medium text-gray-800 select-none pointer-events-none">
+                  minuti
+                </span>
+              </div>
               <button
                 type="button"
                 disabled={isRilasciata}
                 onClick={() =>
                   setFormData({
                     ...formData,
-                    tempoLimite: formData.tempoLimite + 5,
+                    tempoLimite:
+                      (Number.isNaN(formData.tempoLimite)
+                        ? 0
+                        : formData.tempoLimite) + 1,
                   })
                 }
                 className="w-10 h-full flex items-center justify-center text-emerald-600 border-l border-gray-300 hover:bg-emerald-50 transition disabled:opacity-50 text-sm font-bold"
