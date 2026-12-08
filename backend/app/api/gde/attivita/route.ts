@@ -21,17 +21,18 @@ function resolveErrorStatus(error: unknown): number {
   return 500;
 }
 
-export async function OPTIONS(request: NextRequest): Promise<NextResponse> {
+export async function OPTIONS(request: Request): Promise<NextResponse> {
   return new NextResponse(null, {
     status: 204,
-    headers: getCorsHeaders(request),
+    headers: getCorsHeaders(request as NextRequest),
   });
 }
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
-  const corsHeaders = getCorsHeaders(request);
+export async function GET(request: Request): Promise<NextResponse> {
+  const nextReq = request as NextRequest;
+  const corsHeaders = getCorsHeaders(nextReq);
   try {
-    const utente = await richiediRuolo(request, [
+    const utente = await richiediRuolo(nextReq, [
       RuoloUtente.DOCENTE,
       RuoloUtente.REFERENTE_ISTITUTO,
       RuoloUtente.GESTORE_FILO,
@@ -71,10 +72,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
-  const corsHeaders = getCorsHeaders(request);
+export async function POST(request: Request): Promise<NextResponse> {
+  const nextReq = request as NextRequest;
+  const corsHeaders = getCorsHeaders(nextReq);
   try {
-    const utente = await richiediRuolo(request, [
+    const utente = await richiediRuolo(nextReq, [
       RuoloUtente.DOCENTE,
       RuoloUtente.REFERENTE_ISTITUTO,
       RuoloUtente.GESTORE_FILO,
