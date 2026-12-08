@@ -1,37 +1,55 @@
 export const runtime = 'nodejs';
 
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../src/storage';
 import { richiediRuolo, AuthError } from '../../../../src/control/authGuard';
 import { RuoloUtente } from '../../../../src/generated/prisma/client';
+import { getCorsHeaders } from '../../auth/cors';
 
-export async function OPTIONS() {
-  return new Response(null, {
+export async function OPTIONS(request: NextRequest): Promise<NextResponse> {
+  return new NextResponse(null, {
     status: 204,
+    headers: getCorsHeaders(request),
   });
 }
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  const corsHeaders = getCorsHeaders(request);
   try {
-    const utente = await richiediRuolo(
-      request as unknown as Parameters<typeof richiediRuolo>[0],
-      [RuoloUtente.DOCENTE],
-    );
-    const docenteId = utente.id;
+    const utente = await richiediRuolo(request, [
+      RuoloUtente.DOCENTE,
+      RuoloUtente.REFERENTE_ISTITUTO,
+      RuoloUtente.GESTORE_FILO,
+    ]);
+
+    const { searchParams } = new URL(request.url);
+    const docenteIdParam = searchParams.get('docenteId');
+    const targetDocenteId =
+      docenteIdParam || (utente.ruolo === 'DOCENTE' ? utente.id : null);
 
     let aule: Array<Record<string, unknown>> = [];
-    if (docenteId) {
+    if (targetDocenteId) {
       const relazioni = await prisma.aulaDocente.findMany({
-        where: { docenteId },
+        where: { docenteId: targetDocenteId },
         include: { aula: { include: { istituto: true } } },
       });
       aule = relazioni.map((r) => r.aula);
+    } else if (utente.ruolo === 'REFERENTE_ISTITUTO' && utente.istitutoId) {
+      aule = await prisma.aulaVirtuale.findMany({
+        where: { istitutoId: utente.istitutoId },
+        include: { istituto: true },
+      });
+    } else if (utente.ruolo === 'GESTORE_FILO') {
+      aule = await prisma.aulaVirtuale.findMany({
+        include: { istituto: true },
+      });
     }
 
-    return Response.json({ aule }, { status: 200 });
+    return NextResponse.json(aule, { status: 200, headers: corsHeaders });
   } catch (error: unknown) {
+    const status = error instanceof AuthError ? error.status : 500;
     const message =
       error instanceof Error ? error.message : 'Errore imprevisto.';
-    const status = error instanceof AuthError ? error.status : 500;
-    return Response.json({ error: message }, { status });
+    return NextResponse.json({ error: message }, { status, headers: corsHeaders });
   }
 }
