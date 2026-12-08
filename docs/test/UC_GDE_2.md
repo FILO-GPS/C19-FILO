@@ -1015,8 +1015,8 @@ Il Sistema verifica tutti i campi (incluso il campo correzioni facoltativo compi
 
 ## Riferimento all'artefatto originale
 
-- Documento: 2026_C19_FILO_TCS
+- Documento: 2026_C19_FILO_TCS.pdf
 - Versione documento: 1.2
-- Sezione/pagine: n/a
-- Data della conversione: 2026-12-03
-- Revisore della conversione: Alojzija Ruotolo
+- Sezione/pagine: 2.2.2/ 94-126
+- Data della conversione: 2026-12-07
+- Revisore della conversione: ARu
