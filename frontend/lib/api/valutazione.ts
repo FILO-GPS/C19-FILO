@@ -3,24 +3,34 @@ import type {
   InputSalvataggioValutazioneDTO,
 } from '../../../backend/src/control/valutazione.control';
 
+const RAW_API_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  'http://localhost:3001';
+const API_BASE_URL = `${RAW_API_URL.replace(/\/api\/?$/, '')}/api`;
+
+function getAuthHeaders(token?: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  const resolvedToken =
+    token ??
+    (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+  if (resolvedToken) {
+    headers['Authorization'] = `Bearer ${resolvedToken}`;
+  }
+  return headers;
+}
+
 export async function fetchValutazione(
   elaboratoId: string,
   token?: string,
 ): Promise<RisultatoValutazioneDTO> {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
   const response = await fetch(
-    `${baseUrl}/gde/elaborati/${elaboratoId}/valutazione`,
+    `${API_BASE_URL}/gde/elaborati/${elaboratoId}/valutazione`,
     {
       method: 'GET',
-      headers,
+      headers: getAuthHeaders(token),
       credentials: 'include',
     },
   );
@@ -40,20 +50,11 @@ export async function salvaValutazione(
   payload: InputSalvataggioValutazioneDTO,
   token?: string,
 ): Promise<RisultatoValutazioneDTO> {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
   const response = await fetch(
-    `${baseUrl}/gde/elaborati/${elaboratoId}/valutazione`,
+    `${API_BASE_URL}/gde/elaborati/${elaboratoId}/valutazione`,
     {
       method: 'POST',
-      headers,
+      headers: getAuthHeaders(token),
       credentials: 'include',
       body: JSON.stringify(payload),
     },

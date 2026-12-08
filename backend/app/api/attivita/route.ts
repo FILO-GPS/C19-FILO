@@ -6,10 +6,21 @@ import {
   GDEStateTransitionError,
 } from '../../../src/model';
 import { AuthError, richiediRuolo } from '../../../src/control/authGuard';
+import { getCorsHeaders } from '../auth/cors';
 
 export const runtime = 'nodejs';
 
+export function OPTIONS(request: NextRequest): NextResponse {
+  return new NextResponse(null, {
+    status: 204,
+    headers: getCorsHeaders(request),
+  });
+}
+
 export async function GET(request: NextRequest) {
+  const corsHeaders = getCorsHeaders(request);
+  const responseHeaders = { ...corsHeaders, 'Cache-Control': 'no-store' };
+
   try {
     const utente = await richiediRuolo(request, ['STUDENTE']);
     const studenteId = utente.id;
@@ -20,9 +31,7 @@ export async function GET(request: NextRequest) {
       { attivita },
       {
         status: 200,
-        headers: {
-          'Cache-Control': 'no-store',
-        },
+        headers: responseHeaders,
       },
     );
   } catch (error: unknown) {
@@ -32,25 +41,25 @@ export async function GET(request: NextRequest) {
           error: error.status === 401 ? 'Unauthorized' : 'Forbidden',
           message: error.message,
         },
-        { status: error.status, headers: { 'Cache-Control': 'no-store' } },
+        { status: error.status, headers: responseHeaders },
       );
     }
     if (error instanceof GDEValidationError) {
       return NextResponse.json(
         { error: error.name, message: error.message },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
     if (error instanceof GDEContextError) {
       return NextResponse.json(
         { error: error.name, message: error.message },
-        { status: 404, headers: { 'Cache-Control': 'no-store' } },
+        { status: 404, headers: responseHeaders },
       );
     }
     if (error instanceof GDEStateTransitionError) {
       return NextResponse.json(
         { error: error.name, message: error.message },
-        { status: 409, headers: { 'Cache-Control': 'no-store' } },
+        { status: 409, headers: responseHeaders },
       );
     }
 
@@ -60,7 +69,7 @@ export async function GET(request: NextRequest) {
         error: 'Internal Server Error',
         message: err.message || 'Errore interno del server.',
       },
-      { status: 500, headers: { 'Cache-Control': 'no-store' } },
+      { status: 500, headers: responseHeaders },
     );
   }
 }

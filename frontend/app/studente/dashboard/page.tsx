@@ -2,45 +2,34 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import AppShell from '../../../components/layout/AppShell';
+import {
+  fetchListaAttivita,
+  accediAttivita,
+  type RiepilogoAttivitaStudenteDTO,
+} from '../../../lib/api/svolgimento';
+import { syncElaboratoSession } from '../../../lib/extension/session-bridge';
 
-interface AttivitaItem {
-  id: string;
-  titolo: string;
-  descrizione?: string;
-  obiettiviDidattici: string;
-  tempoLimite: number;
-  pubblicata: boolean;
-  stato: string;
-  dataCreazione?: string;
-  aula: {
-    id: string;
-    classe: number;
-    sezione: string;
-    istituto?: { nome: string };
-  };
-  docente?: { nome: string; cognome: string };
-}
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+const API_BASE_URL = RAW_API_URL.replace(/\/api\/?$/, '');
 
 function StudenteDashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const aulaIdUrl = searchParams.get('aulaId');
 
-  const [attivitaList, setAttivitaList] = useState<AttivitaItem[]>([]);
+  const [attivitaList, setAttivitaList] = useState<
+    RiepilogoAttivitaStudenteDTO[]
+  >([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [unlockedIds, setUnlockedIds] = useState<Record<string, boolean>>({});
-  const [pinModalAttivita, setPinModalAttivita] = useState<AttivitaItem | null>(
-    null,
-  );
+  const [pinModalAttivita, setPinModalAttivita] =
+    useState<RiepilogoAttivitaStudenteDTO | null>(null);
   const [pinInput, setPinInput] = useState<string>('');
   const [pinError, setPinError] = useState<string | null>(null);
-  const [selectedAttivitaModal, setSelectedAttivitaModal] =
-    useState<AttivitaItem | null>(null);
+  const [submittingPin, setSubmittingPin] = useState<boolean>(false);
 
   useEffect(() => {
     async function loadData() {
@@ -78,27 +67,17 @@ function StudenteDashboardContent() {
           return;
         }
 
-        const studenteId: string | null = sessData?.utente?.id || null;
-
-        const url = studenteId
-          ? `${API_BASE_URL}/api/studente/attivita?studenteId=${studenteId}`
-          : `${API_BASE_URL}/api/studente/attivita`;
-        const res = await fetch(url, { headers, credentials: 'include' });
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data)) {
-            setAttivitaList(
-              data.filter(
-                (a: AttivitaItem) =>
-                  a.pubblicata ||
-                  a.stato === 'RILASCIATA' ||
-                  a.stato === 'COMPLETATA',
-              ),
-            );
-          }
-        }
-      } catch {
-        setError('Errore di connessione nel caricamento delle attività.');
+        const raw = (await fetchListaAttivita()) as unknown as
+          | RiepilogoAttivitaStudenteDTO[]
+          | { attivita?: RiepilogoAttivitaStudenteDTO[] };
+        const list = Array.isArray(raw) ? raw : (raw?.attivita ?? []);
+        setAttivitaList(list);
+      } catch (err: unknown) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Errore di connessione nel caricamento delle attività.',
+        );
       } finally {
         setLoading(false);
       }
@@ -106,7 +85,24 @@ function StudenteDashboardContent() {
     loadData();
   }, [router]);
 
-  const handleOpenPinModal = (attivita: AttivitaItem) => {
+  const handleOpenPinModal = (attivita: RiepilogoAttivitaStudenteDTO) => {
+    if (attivita.elaboratoId) {
+      if (attivita.statoElaborato === 'IN_COMPILAZIONE') {
+        syncElaboratoSession({
+          elaboratoId: attivita.elaboratoId,
+          stato: 'IN_COMPILAZIONE',
+        });
+        router.push(`/studente/elaborati/${attivita.elaboratoId}`);
+        return;
+      }
+      if (attivita.statoElaborato === 'VALUTATO') {
+        router.push(
+          `/gde/studente/elaborati/${attivita.elaboratoId}/valutazione`,
+        );
+        return;
+      }
+    }
+
     setPinModalAttivita(attivita);
     setPinInput('');
     setPinError(null);
@@ -116,41 +112,31 @@ function StudenteDashboardContent() {
     e.preventDefault();
     if (!pinModalAttivita) return;
     const trimmed = pinInput.trim();
-    if (!trimmed) {
-      setPinError('Inserisci il codice PIN fornito dal docente.');
+    if (!/^\d{6}$/.test(trimmed)) {
+      setPinError('Inserisci un codice PIN numerico valido di 6 cifre.');
       return;
     }
+
+    setSubmittingPin(true);
+    setPinError(null);
     try {
-      const token = localStorage.getItem('token');
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await fetch(
-        `${API_BASE_URL}/api/studente/attivita/${pinModalAttivita.id}/verifica-pin`,
-        {
-          method: 'POST',
-          headers,
-          credentials: 'include',
-          body: JSON.stringify({ pin: trimmed }),
-        },
+      const sessione = await accediAttivita(
+        pinModalAttivita.attivitaId,
+        trimmed,
       );
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) {
-        setPinError(data.error || 'Codice PIN non valido. Riprova.');
-        return;
-      }
-
-      setUnlockedIds((prev) => ({ ...prev, [pinModalAttivita.id]: true }));
-      const unlocked = pinModalAttivita;
+      syncElaboratoSession({
+        elaboratoId: sessione.elaboratoId,
+        stato: sessione.stato,
+      });
       setPinModalAttivita(null);
       setPinInput('');
-      setPinError(null);
-      setSelectedAttivitaModal(unlocked);
-    } catch {
-      setPinError('Errore di connessione durante la verifica del PIN.');
+      router.push(`/studente/elaborati/${sessione.elaboratoId}`);
+    } catch (err: unknown) {
+      setPinError(
+        err instanceof Error ? err.message : 'Codice PIN non valido. Riprova.',
+      );
+    } finally {
+      setSubmittingPin(false);
     }
   };
 
@@ -162,12 +148,8 @@ function StudenteDashboardContent() {
     );
   }
 
-  const uniqueAule = Array.from(
-    new Map(
-      attivitaList
-        .filter((a) => a.aula && a.aula.id)
-        .map((a) => [a.aula.id, a.aula]),
-    ).values(),
+  const uniqueAulaIds = Array.from(
+    new Set(attivitaList.map((a) => a.aulaId).filter(Boolean)),
   );
 
   const navItems = [
@@ -177,34 +159,74 @@ function StudenteDashboardContent() {
       icon: 'home' as const,
       active: !aulaIdUrl,
     },
-    ...(uniqueAule.length > 0
-      ? uniqueAule.map((aula) => ({
-          label: `${aula.classe}ª${aula.sezione}`,
-          href: `/studente/dashboard?aulaId=${aula.id}`,
-          icon: 'classe' as const,
-          active: aulaIdUrl === aula.id,
-        }))
-      : [
-          {
-            label: '5ªE',
-            href: '/studente/dashboard',
-            icon: 'classe' as const,
-            active: false,
-          },
-        ]),
+    ...uniqueAulaIds.map((id, idx) => ({
+      label: uniqueAulaIds.length === 1 ? 'Aula' : `Aula ${idx + 1}`,
+      href: `/studente/dashboard?aulaId=${id}`,
+      icon: 'classe' as const,
+      active: aulaIdUrl === id,
+    })),
   ];
 
-  const selectedAula = uniqueAule.find((a) => a.id === aulaIdUrl);
   const displayedAttivita = aulaIdUrl
-    ? attivitaList.filter((a) => a.aula?.id === aulaIdUrl)
+    ? attivitaList.filter((a) => a.aulaId === aulaIdUrl)
     : attivitaList;
 
+  const isCompletedOrClosed = (a: RiepilogoAttivitaStudenteDTO) => {
+    const st = a.statoElaborato;
+    return st === 'CONSEGNATO' || st === 'ABBANDONATO' || st === 'VALUTATO';
+  };
+
   const attivitaDelGiorno = displayedAttivita.filter(
-    (a) => a.stato !== 'COMPLETATA',
+    (a) => !isCompletedOrClosed(a),
   );
-  const attivitaPrecedenti = displayedAttivita.filter(
-    (a) => a.stato === 'COMPLETATA',
-  );
+  const attivitaPrecedenti = displayedAttivita.filter(isCompletedOrClosed);
+
+  const renderActionControl = (attivita: RiepilogoAttivitaStudenteDTO) => {
+    const { elaboratoId, statoElaborato } = attivita;
+
+    if (!elaboratoId || !statoElaborato) {
+      return (
+        <button
+          type="button"
+          onClick={() => handleOpenPinModal(attivita)}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C24E00] hover:underline"
+        >
+          <span>Inserisci PIN e avvia →</span>
+        </button>
+      );
+    }
+
+    if (statoElaborato === 'IN_COMPILAZIONE') {
+      return (
+        <button
+          type="button"
+          onClick={() => handleOpenPinModal(attivita)}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 hover:underline"
+        >
+          <span>Riprendi svolgimento →</span>
+        </button>
+      );
+    }
+
+    if (statoElaborato === 'VALUTATO') {
+      return (
+        <Link
+          href={`/gde/studente/elaborati/${elaboratoId}/valutazione`}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1D4ED8] hover:underline"
+        >
+          <span>Visualizza valutazione →</span>
+        </Link>
+      );
+    }
+
+    return (
+      <span className="inline-flex items-center gap-1.5 bg-[#E3F5EC] text-[#1E7E53] text-xs font-semibold px-3 py-1 rounded-lg">
+        {statoElaborato === 'ABBANDONATO'
+          ? 'Abbandonata'
+          : 'Consegnata · In attesa di valutazione'}
+      </span>
+    );
+  };
 
   return (
     <AppShell navItems={navItems}>
@@ -220,17 +242,20 @@ function StudenteDashboardContent() {
                 {pinModalAttivita.titolo}
               </h3>
               <p className="text-xs text-stone-600 mt-1">
-                Inserisci il codice PIN comunicato dal docente per accedere
-                all&apos;attività.
+                Inserisci il codice PIN a 6 cifre comunicato dal docente per
+                avviare lo svolgimento.
               </p>
             </div>
             <form onSubmit={handleVerifyPin} className="space-y-3">
               <input
                 type="text"
-                maxLength={10}
+                inputMode="numeric"
+                maxLength={6}
                 value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                placeholder="Es. 112233"
+                onChange={(e) =>
+                  setPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))
+                }
+                placeholder="Es. 123456"
                 className="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-center font-mono text-lg font-bold tracking-widest text-stone-900 focus:border-orange-700 focus:outline-none"
                 autoFocus
               />
@@ -240,6 +265,7 @@ function StudenteDashboardContent() {
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
+                  disabled={submittingPin}
                   onClick={() => setPinModalAttivita(null)}
                   className="px-4 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50 transition"
                 >
@@ -247,54 +273,13 @@ function StudenteDashboardContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-orange-700 text-xs font-bold text-white hover:bg-orange-800 transition"
+                  disabled={submittingPin}
+                  className="px-4 py-2 rounded-xl bg-orange-700 text-xs font-bold text-white hover:bg-orange-800 transition disabled:opacity-60"
                 >
-                  Conferma PIN
+                  {submittingPin ? 'Verifica...' : 'Conferma PIN'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modale Riepilogo / Apertura Attività */}
-      {selectedAttivitaModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl border border-stone-200 p-6 max-w-lg w-full shadow-xl space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-orange-700 bg-orange-50 px-2.5 py-1 rounded-md">
-                {selectedAttivitaModal.aula
-                  ? `${selectedAttivitaModal.aula.classe}ª${selectedAttivitaModal.aula.sezione}`
-                  : 'Aula'}
-              </span>
-              <span className="text-xs text-stone-500">
-                Tempo limite: {selectedAttivitaModal.tempoLimite} min
-              </span>
-            </div>
-            <div>
-              <h3 className="text-xl font-bold text-stone-900">
-                {selectedAttivitaModal.titolo}
-              </h3>
-              <p className="text-xs text-stone-500 mt-1">
-                Docente:{' '}
-                {selectedAttivitaModal.docente
-                  ? `${selectedAttivitaModal.docente.nome} ${selectedAttivitaModal.docente.cognome}`
-                  : 'N/D'}
-              </p>
-            </div>
-            <p className="text-sm text-stone-700 bg-[#FDF8F2] p-4 rounded-xl border border-stone-200/80">
-              {selectedAttivitaModal.descrizione ||
-                selectedAttivitaModal.obiettiviDidattici}
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setSelectedAttivitaModal(null)}
-                className="px-4 py-2 rounded-xl bg-stone-900 text-xs font-bold text-white hover:bg-stone-800 transition"
-              >
-                Chiudi
-              </button>
-            </div>
           </div>
         </div>
       )}
@@ -306,52 +291,37 @@ function StudenteDashboardContent() {
       )}
 
       {aulaIdUrl ? (
-        /* VISTA CLASSE VIRTUALE (Mockup 09 · Studente — Dashboard attività 5ªE) */
+        /* VISTA CLASSE VIRTUALE STUDENTE */
         <div className="space-y-7 max-w-6xl mx-auto">
           <div>
             <h1 className="text-2xl font-bold text-[#C24E00]">
-              Classe virtuale{' '}
-              {selectedAula
-                ? `${selectedAula.classe}ª${selectedAula.sezione}`
-                : '5ªE'}
+              Attività della Classe Virtuale
             </h1>
             <p className="text-sm text-stone-600 mt-1">
-              Le tue attività, i materiali e i progressi della classe.
+              Le tue attività, lo svolgimento e le valutazioni ricevute.
             </p>
           </div>
 
-          <div className="border-b border-stone-200">
-            <button
-              type="button"
-              className="pb-2.5 text-sm font-semibold text-[#C24E00] border-b-2 border-[#C24E00]"
-            >
-              Attività
-            </button>
-          </div>
-
-          {/* Sezione: Attività del giorno */}
           <section className="space-y-4">
             <h2 className="text-base font-bold text-stone-900">
-              Attività del giorno
+              Attività da svolgere o in corso ({attivitaDelGiorno.length})
             </h2>
 
             {attivitaDelGiorno.length === 0 ? (
               <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center text-sm text-stone-500">
-                Nessuna attività del giorno disponibile per questa classe.
+                Nessuna nuova attività da svolgere in questa classe.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {attivitaDelGiorno.map((attivita, index) => {
-                  const isUnlocked = Boolean(unlockedIds[attivita.id]);
-                  const requiresPin = !isUnlocked;
-
+                  const requiresPin = !attivita.elaboratoId;
                   return (
                     <div
-                      key={attivita.id}
+                      key={attivita.attivitaId}
                       className={`rounded-2xl p-5 flex flex-col justify-between transition ${
                         requiresPin
                           ? 'bg-[#FCECE3] border border-[#E06D3B]'
-                          : 'bg-white border border-stone-200/90'
+                          : 'bg-white border border-amber-300'
                       }`}
                     >
                       <div className="space-y-1.5">
@@ -365,17 +335,9 @@ function StudenteDashboardContent() {
                           {attivita.descrizione || attivita.obiettiviDidattici}
                         </p>
                         <div className="flex items-center gap-1.5 text-xs text-stone-500 pt-1.5">
-                          <svg
-                            className="w-3.5 h-3.5 text-stone-400"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth={2}
-                          >
-                            <circle cx="12" cy="12" r="9" />
-                            <path strokeLinecap="round" d="M12 7v5l3 2" />
-                          </svg>
-                          <span>{attivita.tempoLimite} min</span>
+                          <span>
+                            Tempo limite: {attivita.tempoLimiteMinuti} min
+                          </span>
                         </div>
                       </div>
 
@@ -384,55 +346,7 @@ function StudenteDashboardContent() {
                           requiresPin ? 'border-[#E9C4B0]' : 'border-stone-100'
                         }`}
                       >
-                        {requiresPin ? (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenPinModal(attivita)}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C24E00] hover:underline"
-                          >
-                            <svg
-                              className="w-3.5 h-3.5"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              strokeWidth={2}
-                            >
-                              <rect
-                                x="5"
-                                y="11"
-                                width="14"
-                                height="10"
-                                rx="2"
-                              />
-                              <path
-                                strokeLinecap="round"
-                                d="M8 11V7a4 4 0 018 0v4"
-                              />
-                            </svg>
-                            <span>Inserisci PIN</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedAttivitaModal(attivita)}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C24E00] hover:underline"
-                          >
-                            <svg
-                              className="w-3.5 h-3.5"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              strokeWidth={2}
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M5 12h14m-6-6l6 6-6 6"
-                              />
-                            </svg>
-                            <span>Apri attività</span>
-                          </button>
-                        )}
+                        {renderActionControl(attivita)}
                       </div>
                     </div>
                   );
@@ -441,49 +355,31 @@ function StudenteDashboardContent() {
             )}
           </section>
 
-          {/* Sezione: Attività precedenti */}
           <section className="space-y-3">
             <h2 className="text-base font-bold text-stone-900">
-              Attività precedenti (dal più recente al meno recente)
+              Attività consegnate e valutazioni ({attivitaPrecedenti.length})
             </h2>
 
             {attivitaPrecedenti.length === 0 ? (
               <div className="bg-white rounded-xl border border-stone-200/80 px-5 py-4 text-xs text-stone-500">
-                Nessuna attività completata in precedenza.
+                Nessuna attività consegnata in precedenza.
               </div>
             ) : (
               <div className="space-y-2.5">
                 {attivitaPrecedenti.map((att) => (
                   <div
-                    key={att.id}
-                    className="bg-white rounded-xl border border-stone-200/80 px-5 py-4 flex items-center justify-between gap-4"
+                    key={att.attivitaId}
+                    className="bg-white rounded-xl border border-stone-200/80 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div>
                       <h3 className="text-sm font-bold text-stone-900">
                         {att.titolo}
                       </h3>
                       <p className="text-xs text-stone-500 mt-0.5">
-                        {att.docente
-                          ? `${att.docente.nome} ${att.docente.cognome}`
-                          : 'Attività didattica'}
+                        {att.obiettiviDidattici}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 bg-[#E3F5EC] text-[#1E7E53] text-xs font-semibold px-3 py-1.5 rounded-lg">
-                      <svg
-                        className="w-3.5 h-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                      <span>Completata</span>
-                    </span>
+                    {renderActionControl(att)}
                   </div>
                 ))}
               </div>
@@ -501,15 +397,15 @@ function StudenteDashboardContent() {
               Dashboard Studente
             </h1>
             <p className="text-sm text-stone-600 mt-0.5">
-              Visualizza le attività didattiche rilasciate nella tua aula e
-              inserisci il PIN per avviare lo svolgimento.
+              Inserisci il PIN per avviare un&apos;attività, riprendi quelle in
+              corso o consulta le valutazioni ricevute.
             </p>
           </div>
 
           <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
             <div className="px-6 py-4 border-b border-stone-200 bg-stone-50/50">
               <h2 className="text-base font-bold text-stone-900">
-                Attività Disponibili ({displayedAttivita.length})
+                Tutte le Attività ({displayedAttivita.length})
               </h2>
             </div>
 
@@ -518,66 +414,31 @@ function StudenteDashboardContent() {
                 <p className="text-sm font-medium text-stone-600">
                   Nessuna attività rilasciata al momento.
                 </p>
-                <p className="text-xs text-stone-400 mt-1">
-                  Le attività pubblicate dai docenti appariranno qui.
-                </p>
               </div>
             ) : (
               <div className="divide-y divide-stone-100">
-                {displayedAttivita.map((attivita) => {
-                  const isUnlocked = Boolean(unlockedIds[attivita.id]);
-                  return (
-                    <div
-                      key={attivita.id}
-                      className="p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-stone-50/50 transition"
-                    >
-                      <div className="space-y-1.5 max-w-2xl">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-md">
-                            {attivita.aula
-                              ? `${attivita.aula.classe}ª${attivita.aula.sezione}`
-                              : 'Aula'}
-                          </span>
-                          <span className="text-xs text-stone-500">
-                            Docente:{' '}
-                            {attivita.docente
-                              ? `${attivita.docente.nome} ${attivita.docente.cognome}`
-                              : 'N/D'}
-                          </span>
-                        </div>
-                        <h3 className="text-lg font-bold text-stone-900">
-                          {attivita.titolo}
-                        </h3>
-                        <p className="text-xs text-stone-600 line-clamp-2">
-                          {attivita.descrizione || attivita.obiettiviDidattici}
-                        </p>
-                        <p className="text-xs text-stone-400">
-                          Tempo limite: {attivita.tempoLimite} minuti
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2.5 self-end md:self-center">
-                        {isUnlocked ? (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedAttivitaModal(attivita)}
-                            className="text-xs font-semibold text-stone-900 bg-stone-100 hover:bg-stone-200 px-3.5 py-2 rounded-lg border border-stone-200 transition"
-                          >
-                            Apri attività
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenPinModal(attivita)}
-                            className="text-xs font-semibold text-orange-700 bg-orange-50 hover:bg-orange-100 px-3.5 py-2 rounded-lg border border-orange-200 transition"
-                          >
-                            Inserisci PIN
-                          </button>
-                        )}
-                      </div>
+                {displayedAttivita.map((attivita) => (
+                  <div
+                    key={attivita.attivitaId}
+                    className="p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-stone-50/50 transition"
+                  >
+                    <div className="space-y-1.5 max-w-2xl">
+                      <h3 className="text-lg font-bold text-stone-900">
+                        {attivita.titolo}
+                      </h3>
+                      <p className="text-xs text-stone-600 line-clamp-2">
+                        {attivita.descrizione || attivita.obiettiviDidattici}
+                      </p>
+                      <p className="text-xs text-stone-400">
+                        Tempo limite: {attivita.tempoLimiteMinuti} minuti
+                      </p>
                     </div>
-                  );
-                })}
+
+                    <div className="flex items-center gap-2.5 self-end md:self-center">
+                      {renderActionControl(attivita)}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>

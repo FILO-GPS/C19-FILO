@@ -6,13 +6,24 @@ import {
   GDEStateTransitionError,
 } from '../../../../../src/model';
 import { AuthError, richiediRuolo } from '../../../../../src/control/authGuard';
+import { getCorsHeaders } from '../../../auth/cors';
 
 export const runtime = 'nodejs';
+
+export function OPTIONS(request: NextRequest): NextResponse {
+  return new NextResponse(null, {
+    status: 204,
+    headers: getCorsHeaders(request),
+  });
+}
 
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ attivitaId: string }> },
 ): Promise<NextResponse> {
+  const corsHeaders = getCorsHeaders(request);
+  const responseHeaders = { ...corsHeaders, 'Cache-Control': 'no-store' };
+
   try {
     const utente = await richiediRuolo(request, ['STUDENTE']);
     const studenteId = utente.id;
@@ -26,7 +37,7 @@ export async function POST(
     ) {
       return NextResponse.json(
         { error: 'Bad Request', message: 'ID attività non valido.' },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -36,14 +47,14 @@ export async function POST(
     } catch {
       return NextResponse.json(
         { error: 'Bad Request', message: 'Richiesta JSON malformata.' },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
     if (!jsonBody || typeof jsonBody !== 'object' || Array.isArray(jsonBody)) {
       return NextResponse.json(
         { error: 'Bad Request', message: 'Body della richiesta non valido.' },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -56,7 +67,7 @@ export async function POST(
           error: 'Bad Request',
           message: 'Campo pin obbligatorio e di tipo stringa.',
         },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
 
@@ -68,9 +79,7 @@ export async function POST(
 
     return NextResponse.json(sessione, {
       status: 200,
-      headers: {
-        'Cache-Control': 'no-store',
-      },
+      headers: responseHeaders,
     });
   } catch (err: unknown) {
     if (err instanceof AuthError) {
@@ -79,25 +88,25 @@ export async function POST(
           error: err.status === 401 ? 'Unauthorized' : 'Forbidden',
           message: err.message,
         },
-        { status: err.status, headers: { 'Cache-Control': 'no-store' } },
+        { status: err.status, headers: responseHeaders },
       );
     }
     if (err instanceof GDEValidationError) {
       return NextResponse.json(
         { error: err.name, message: err.message },
-        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+        { status: 400, headers: responseHeaders },
       );
     }
     if (err instanceof GDEContextError) {
       return NextResponse.json(
         { error: err.name, message: err.message },
-        { status: 404, headers: { 'Cache-Control': 'no-store' } },
+        { status: 404, headers: responseHeaders },
       );
     }
     if (err instanceof GDEStateTransitionError) {
       return NextResponse.json(
         { error: err.name, message: err.message },
-        { status: 409, headers: { 'Cache-Control': 'no-store' } },
+        { status: 409, headers: responseHeaders },
       );
     }
 
@@ -105,7 +114,7 @@ export async function POST(
       err instanceof Error ? err.message : 'Errore interno del server.';
     return NextResponse.json(
       { error: 'Internal Server Error', message: errorMessage },
-      { status: 500, headers: { 'Cache-Control': 'no-store' } },
+      { status: 500, headers: responseHeaders },
     );
   }
 }
