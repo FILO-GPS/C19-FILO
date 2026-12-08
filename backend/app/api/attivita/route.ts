@@ -1,66 +1,66 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { svolgimentoControl } from '../../../src/control';
+import {
+  GDEValidationError,
+  GDEContextError,
+  GDEStateTransitionError,
+} from '../../../src/model';
+import { AuthError, richiediRuolo } from '../../../src/control/authGuard';
+
 export const runtime = 'nodejs';
 
-import {
-  creaAttivita,
-  getAttivitaDocente,
-  NotFoundError,
-  StateConflictError,
-  ValidationError,
-} from '../../../src/control/AttivitaControl';
-import { richiediRuolo, AuthError } from '../../../src/control/authGuard';
-import { RuoloUtente } from '../../../src/generated/prisma/client';
-
-function resolveErrorStatus(error: unknown): number {
-  if (error instanceof AuthError) return error.status;
-  if (error instanceof NotFoundError) return 404;
-  if (error instanceof StateConflictError) return 409;
-  if (error instanceof ValidationError || error instanceof SyntaxError)
-    return 400;
-  return 500;
-}
-
-export async function OPTIONS() {
-  return new Response(null, {
-    status: 204,
-  });
-}
-
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
-    const utente = await richiediRuolo(
-      request as unknown as Parameters<typeof richiediRuolo>[0],
-      [RuoloUtente.DOCENTE],
-    );
-    const attivita = await getAttivitaDocente(utente.id);
-    return Response.json(attivita, { status: 200 });
-  } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : 'Errore imprevisto.';
-    return Response.json(
-      { error: message },
-      { status: resolveErrorStatus(error) },
-    );
-  }
-}
+    const utente = await richiediRuolo(request, ['STUDENTE']);
+    const studenteId = utente.id;
 
-export async function POST(request: Request) {
-  try {
-    const utente = await richiediRuolo(
-      request as unknown as Parameters<typeof richiediRuolo>[0],
-      [RuoloUtente.DOCENTE],
+    const attivita = await svolgimentoControl.listaAttivitaStudente(studenteId);
+
+    return NextResponse.json(
+      { attivita },
+      {
+        status: 200,
+        headers: {
+          'Cache-Control': 'no-store',
+        },
+      },
     );
-    const body = (await request.json()) as Record<string, unknown>;
-    const attivita = await creaAttivita({
-      ...body,
-      docenteId: utente.id,
-    } as unknown as Parameters<typeof creaAttivita>[0]);
-    return Response.json(attivita, { status: 201 });
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : 'Errore imprevisto.';
-    return Response.json(
-      { error: message },
-      { status: resolveErrorStatus(error) },
+    if (error instanceof AuthError) {
+      return NextResponse.json(
+        {
+          error: error.status === 401 ? 'Unauthorized' : 'Forbidden',
+          message: error.message,
+        },
+        { status: error.status, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    if (error instanceof GDEValidationError) {
+      return NextResponse.json(
+        { error: error.name, message: error.message },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    if (error instanceof GDEContextError) {
+      return NextResponse.json(
+        { error: error.name, message: error.message },
+        { status: 404, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    if (error instanceof GDEStateTransitionError) {
+      return NextResponse.json(
+        { error: error.name, message: error.message },
+        { status: 409, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+
+    const err = error as { message?: string };
+    return NextResponse.json(
+      {
+        error: 'Internal Server Error',
+        message: err.message || 'Errore interno del server.',
+      },
+      { status: 500, headers: { 'Cache-Control': 'no-store' } },
     );
   }
 }

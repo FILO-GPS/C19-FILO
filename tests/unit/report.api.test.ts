@@ -1,4 +1,48 @@
 import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../backend/src/storage/prisma', () => ({
+  prisma: {},
+}));
+
+vi.mock('../../backend/src/control/authGuard', async () => {
+  const actual = await vi.importActual<
+    typeof import('../../backend/src/control/authGuard')
+  >('../../backend/src/control/authGuard');
+  return {
+    ...actual,
+    richiediAutenticazione: vi.fn(async (req: Request) => {
+      if (
+        !req.headers.get('authorization') &&
+        !req.headers.get('cookie') &&
+        !req.headers.get('x-user-id')
+      ) {
+        throw new actual.AuthError('Token di sessione mancante', 401);
+      }
+      return {
+        id: req.headers.get('x-user-id') || 'docente-1',
+        ruolo: (req.headers.get('x-user-role') || 'DOCENTE') as
+          'DOCENTE' | 'STUDENTE' | 'REFERENTE',
+        istitutoId: req.headers.get('x-istituto-id') || 'istituto-1',
+      };
+    }),
+    richiediRuolo: vi.fn(async (req: Request) => {
+      if (
+        !req.headers.get('authorization') &&
+        !req.headers.get('cookie') &&
+        !req.headers.get('x-user-id')
+      ) {
+        throw new actual.AuthError('Token di sessione mancante', 401);
+      }
+      return {
+        id: req.headers.get('x-user-id') || 'docente-1',
+        ruolo: (req.headers.get('x-user-role') || 'DOCENTE') as
+          'DOCENTE' | 'STUDENTE' | 'REFERENTE',
+        istitutoId: req.headers.get('x-istituto-id') || 'istituto-1',
+      };
+    }),
+  };
+});
+
 import { GET } from '../../backend/app/api/elaborati/[elaboratoId]/report/route';
 import { reportControl } from '../../backend/src/control/report.control';
 import type { ReportIndividualeDTO } from '../../backend/src/control/report.control';
