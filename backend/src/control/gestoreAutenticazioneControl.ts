@@ -90,16 +90,16 @@ export class GestoreAutenticazioneControl {
     let redirectUrl = '/dashboard';
     switch (account.ruolo) {
       case RuoloUtente.GESTORE_FILO:
-        redirectUrl = '/dashboard/gestore';
+        redirectUrl = '/gestore/dashboard';
         break;
       case RuoloUtente.REFERENTE_ISTITUTO:
-        redirectUrl = '/dashboard/referente';
+        redirectUrl = '/referente/dashboard';
         break;
       case RuoloUtente.DOCENTE:
-        redirectUrl = '/dashboard/docente';
+        redirectUrl = '/docente/dashboard';
         break;
       case RuoloUtente.STUDENTE:
-        redirectUrl = '/dashboard/studente';
+        redirectUrl = '/studente/dashboard';
         break;
     }
 
