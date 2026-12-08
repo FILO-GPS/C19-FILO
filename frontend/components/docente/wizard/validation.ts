@@ -17,7 +17,7 @@ export function validateStep(
     if (!effectiveAulaVirtualeId) {
       newErrors.aulaVirtualeId = 'Selezionare un’aula virtuale.';
     }
-    if (formData.tempoLimite <= 0) {
+    if (!Number.isFinite(formData.tempoLimite) || formData.tempoLimite <= 0) {
       newErrors.tempoLimite = 'Il tempo limite deve essere maggiore di zero.';
     }
   }
