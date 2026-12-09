@@ -121,6 +121,10 @@ export interface StorageReportPort {
     percentualeAI: number,
     visualizzatoDalDocente: boolean,
   ): Promise<ReportAIRecord>;
+  segnaReportScaricato(
+    reportId: string,
+    scaricato: boolean,
+  ): Promise<ReportAIRecord>;
   isDocenteAssociatoAdAula(docenteId: string, aulaId: string): Promise<boolean>;
 }
 
@@ -299,6 +303,54 @@ export class ReportControl {
       interazioni: interazioniDTO,
       aggiornatoAt: updatedAtStr,
     };
+  }
+
+  async segnaReportScaricatoDocente(
+    elaboratoId: string,
+    utente: ContestoUtenteAutenticato,
+  ): Promise<ReportIndividualeDTO> {
+    if (!elaboratoId || !this.validaUuid(elaboratoId)) {
+      const err = new Error('ID elaborato non valido (richiesto UUID v4).');
+      (err as unknown as { statusCode: number }).statusCode = 400;
+      throw err;
+    }
+
+    if (!utente || !utente.id || utente.ruolo !== 'DOCENTE') {
+      const err = new Error(
+        'Accesso non autorizzato (ruolo DOCENTE richiesto).',
+      );
+      (err as unknown as { statusCode: number }).statusCode = 403;
+      throw err;
+    }
+
+    const elaborato = await this.storage.getElaboratoConDettagli(elaboratoId);
+    if (!elaborato) {
+      const err = new Error('Elaborato non trovato.');
+      (err as unknown as { statusCode: number }).statusCode = 404;
+      throw err;
+    }
+
+    const aulaId = elaborato.attivita.aula.id;
+    const associato = await this.storage.isDocenteAssociatoAdAula(
+      utente.id,
+      aulaId,
+    );
+    if (!associato) {
+      const err = new Error(
+        'Docente non associato all’aula virtuale dell’attività.',
+      );
+      (err as unknown as { statusCode: number }).statusCode = 403;
+      throw err;
+    }
+
+    let reportRecord = elaborato.reportAI;
+    if (!reportRecord) {
+      reportRecord = await this.storage.upsertReportIniziale(elaboratoId);
+    }
+
+    await this.storage.segnaReportScaricato(String(reportRecord.id), true);
+
+    return this.generaOConsultaReportIndividuale(elaboratoId, utente);
   }
 
   async verificaPresaVisioneReport(elaboratoId: string): Promise<boolean> {

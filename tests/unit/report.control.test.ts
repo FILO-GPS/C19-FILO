@@ -14,6 +14,7 @@ describe('ReportControl Unit Tests (GRP-01)', () => {
     getElaboratoConDettagli: vi.fn(),
     upsertReportIniziale: vi.fn(),
     updateReportAggiornato: vi.fn(),
+    segnaReportScaricato: vi.fn(),
     isDocenteAssociatoAdAula: vi.fn(),
   };
 
@@ -120,6 +121,66 @@ describe('ReportControl Unit Tests (GRP-01)', () => {
     expect(result.metriche.percentualeAI).toBe(0);
     expect(result.visualizzatoDalDocente).toBe(true);
     expect(result.contenutoReport).toContain('non risultano interazioni');
+  });
+  it('successfully updates scaricato status via segnaReportScaricatoDocente', async () => {
+    mockStorage.getElaboratoConDettagli.mockResolvedValueOnce({
+      id: validUuid,
+      stato: 'CONSEGNATO',
+      studente: { id: 's-1', nome: 'Mario', cognome: 'Rossi' },
+      attivita: {
+        id: 'att-1',
+        titolo: 'Esercitazione 1',
+        aula: { id: 'aula-1', classe: 3, sezione: 'A' },
+      },
+      reportAI: {
+        id: 'report-1',
+        contenutoReport: 'Contenuto',
+        percentualeAI: 10,
+        visualizzatoDalDocente: true,
+        scaricato: false,
+        interazioni: [],
+      },
+    });
+    mockStorage.isDocenteAssociatoAdAula.mockResolvedValueOnce(true);
+    mockStorage.segnaReportScaricato.mockResolvedValueOnce({
+      id: 'report-1',
+      scaricato: true,
+      updatedAt: new Date(),
+    });
+    mockStorage.updateReportAggiornato.mockResolvedValueOnce({
+      id: 'report-1',
+      contenutoReport: 'Contenuto',
+      percentualeAI: 10,
+      visualizzatoDalDocente: true,
+      scaricato: true,
+      updatedAt: new Date(),
+    });
+    mockStorage.getElaboratoConDettagli.mockResolvedValueOnce({
+      id: validUuid,
+      stato: 'CONSEGNATO',
+      studente: { id: 's-1', nome: 'Mario', cognome: 'Rossi' },
+      attivita: {
+        id: 'att-1',
+        titolo: 'Esercitazione 1',
+        aula: { id: 'aula-1', classe: 3, sezione: 'A' },
+      },
+      reportAI: {
+        id: 'report-1',
+        contenutoReport: 'Contenuto',
+        percentualeAI: 10,
+        visualizzatoDalDocente: true,
+        scaricato: true,
+        updatedAt: new Date(),
+        interazioni: [],
+      },
+    });
+    mockStorage.isDocenteAssociatoAdAula.mockResolvedValueOnce(true);
+
+    const result = await control.segnaReportScaricatoDocente(
+      validUuid,
+      docenteAuth,
+    );
+    expect(result.scaricato).toBe(true);
   });
 
   it('verifies report viewing correctly via verificaPresaVisioneReport', async () => {

@@ -94,6 +94,29 @@ export const reportStorage = {
     }
   },
 
+  async segnaReportScaricato(reportId: string, scaricato: boolean) {
+    try {
+      return await prisma.reportAI.update({
+        where: { id: reportId },
+        data: {
+          scaricato,
+        },
+        include: {
+          interazioni: {
+            include: {
+              prompt: true,
+            },
+            orderBy: {
+              timestamp: 'asc',
+            },
+          },
+        },
+      });
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  },
+
   async isDocenteAssociatoAdAula(
     docenteId: string,
     aulaId: string,

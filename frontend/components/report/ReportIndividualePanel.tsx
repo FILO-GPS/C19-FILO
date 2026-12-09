@@ -5,7 +5,10 @@ import type {
   ReportIndividualeDTO,
   DettaglioInterazioneReportDTO,
 } from '../../../backend/src/control/report.control';
-import { fetchReportIndividuale } from '../../lib/api/report';
+import {
+  fetchReportIndividuale,
+  scaricaReportIndividuale,
+} from '../../lib/api/report';
 
 interface ReportIndividualePanelProps {
   elaboratoId: string;
@@ -115,6 +118,52 @@ export function ReportIndividualePanel({
             Stato: {report.statoElaborato}
           </span>
         </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              const updated = await scaricaReportIndividuale(elaboratoId);
+              setReport(updated);
+              const fileContent = `# Report Utilizzo AI - ${report.studente.nome} ${report.studente.cognome}
+Attività: ${report.attivita.titolo} (Classe ${report.aula.classe}${report.aula.sezione})
+Data Generazione: ${new Date().toLocaleString()}
+Indice AI / Anomalia: ${report.metriche.percentualeAI}%
+Interazioni Totali: ${report.metriche.totaleInterazioni} (Conformi: ${report.metriche.interazioniConformi}, Non Conformi: ${report.metriche.interazioniNonConformi})
+
+Sintesi:
+${report.contenutoReport}
+`;
+              const blob = new Blob([fileContent], {
+                type: 'text/markdown;charset=utf-8',
+              });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `report-ai-${report.studente.cognome}-${report.studente.nome}.md`;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+            } catch (err: unknown) {
+              const errMsg =
+                err instanceof Error
+                  ? err.message
+                  : 'Errore durante il download del report.';
+              setError(errMsg);
+            }
+          }}
+          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-lg shadow transition flex items-center gap-2"
+        >
+          <span>Scarica Report</span>
+          {report.scaricato && (
+            <span
+              className="inline-block w-2 h-2 rounded-full bg-green-400"
+              title="Già scaricato"
+            />
+          )}
+        </button>
       </div>
 
       <div>
