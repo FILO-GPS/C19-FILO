@@ -74,19 +74,71 @@
         margin-bottom: 4px;
       }
       .value-text {
-        font-size: 13px;
+        font-size: 14px;
+        font-weight: 600;
         color: #1f2937;
-        margin: 0 0 8px 0;
-        word-break: break-all;
+        margin: 0 0 4px 0;
+        word-break: break-word;
+      }
+      .sub-text {
+        font-size: 12px;
+        color: #6b7280;
+        margin: 0;
+        word-break: break-word;
+      }
+      .timer-card {
+        background: #eef4fb;
+        border: 1px solid #d5e3f3;
+        border-radius: 12px;
+        padding: 12px;
+        text-align: center;
+        margin-bottom: 12px;
+      }
+      .timer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        font-weight: 600;
+        color: #35699e;
+        margin-bottom: 4px;
       }
       .platform-pill {
         display: inline-block;
-        background: #eef4fb;
+        background: #ffffff;
         color: #35699e;
+        border: 1px solid #d5e3f3;
         padding: 2px 8px;
         border-radius: 6px;
         font-size: 11px;
         font-weight: 600;
+      }
+      .timer-display {
+        font-size: 30px;
+        font-weight: 700;
+        color: #1f2937;
+        letter-spacing: 1px;
+        margin: 6px 0 10px 0;
+      }
+      .platform-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        background: #faebd7;
+        color: #8a481c;
+        border: 1px solid #f0d8bd;
+        padding: 7px 14px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .platform-btn:hover {
+        background: #f5dfc3;
       }
       .desc-text {
         font-size: 12px;
@@ -102,21 +154,30 @@
         color: #374151;
       }
       .policy-list li {
-        margin-bottom: 4px;
+        margin-bottom: 6px;
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 6px;
+        line-height: 1.35;
       }
-      .policy-list li span {
+      .policy-list li:last-child {
+        margin-bottom: 0;
+      }
+      .policy-check {
         color: #1e7e58;
         font-weight: bold;
+        flex-shrink: 0;
+      }
+      .policy-empty {
+        color: #6b7280;
+        font-style: italic;
       }
       .config-panel {
         background: #f5efe6;
         border: 1px solid #dfd1c3;
         border-radius: 8px;
         padding: 10px;
-        margin-top: 10px;
+        margin-bottom: 12px;
       }
       .config-panel.hidden {
         display: none;
@@ -156,9 +217,9 @@
       }
       footer {
         text-align: center;
-        font-size: 10px;
+        font-size: 11px;
         color: #9ca3af;
-        margin-top: 8px;
+        margin-top: 6px;
       }
     </style>
   </head>
@@ -181,31 +242,8 @@
         <span id="status">Non attivo</span>
       </div>
 
-      <div class="section-card">
-        <div class="label-title">Elaborato attivo</div>
-        <p id="elab-id" class="value-text">Nessuna attività attiva</p>
-        <div style="margin-top: 6px">
-          <span class="platform-pill">ChatGPT</span>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <p class="desc-text">
-          L'Alert Socratico ti aiuta a rispettare le policy educative
-          dell'attività.
-        </p>
-        <div class="label-title" style="margin-top: 8px">
-          Policy dell'attività
-        </div>
-        <ul class="policy-list">
-          <li><span>&#10003;</span> Ragionamento autonomo</li>
-          <li><span>&#10003;</span> Verifica delle fonti</li>
-          <li><span>&#10003;</span> Rielaborazione personale</li>
-        </ul>
-      </div>
-
-      <div id="config-panel" class="config-panel">
-        <div class="label-title">Configurazione Sessione (Test)</div>
+      <div id="config-panel" class="config-panel hidden">
+        <div class="label-title">Configurazione Sessione</div>
         <input
           type="text"
           id="input-elab-id"
@@ -215,7 +253,38 @@
         <button id="btn-clear" class="action-btn clear-btn">Disattiva</button>
       </div>
 
-      <footer>FILO &bull; Educazione GenAI</footer>
+      <div class="section-card">
+        <div class="label-title">Attività didattica</div>
+        <p id="elab-title" class="value-text">Nessuna attività attiva</p>
+        <p id="elab-docente" class="sub-text"></p>
+      </div>
+
+      <div class="timer-card">
+        <div class="timer-header">
+          <span id="timer-status-label">Timer inattivo</span>
+          <span class="platform-pill">ChatGPT</span>
+        </div>
+        <div id="timer-display" class="timer-display">--:--</div>
+        <a
+          href="https://chatgpt.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="platform-btn"
+        >
+          Apri ChatGPT &#8599;
+        </a>
+      </div>
+
+      <div class="section-card">
+        <p class="desc-text">
+          L'Alert Socratico ti aiuta a rispettare le policy educative scelte dal
+          docente per questa attività.
+        </p>
+        <div class="label-title">Policy dell'attività</div>
+        <ul id="policy-list" class="policy-list"></ul>
+      </div>
+
+      <footer id="footer-classe">FILO &bull; Educazione GenAI</footer>
     </main>
     <script type="module" src="/src/popup.ts"></script>
   </body>
