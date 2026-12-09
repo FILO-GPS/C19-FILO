@@ -6,17 +6,6 @@ const timerStatusLabelEl = document.querySelector('#timer-status-label');
 const timerDisplayEl = document.querySelector('#timer-display');
 const policyListEl = document.querySelector('#policy-list');
 const footerClasseEl = document.querySelector('#footer-classe');
-const inputElabId = document.querySelector(
-  '#input-elab-id',
-) as HTMLInputElement | null;
-const btnSave = document.querySelector('#btn-save');
-const btnClear = document.querySelector('#btn-clear');
-const gearBtn = document.querySelector('#gear-btn');
-const configPanel = document.querySelector('#config-panel');
-
-gearBtn?.addEventListener('click', () => {
-  configPanel?.classList.toggle('hidden');
-});
 
 let timerInterval: number | null = null;
 
@@ -83,7 +72,6 @@ const getNormalizedApiBaseUrl = (): string => {
 };
 
 const fetchAndRenderElaborato = async (elaboratoId: string) => {
-  if (inputElabId) inputElabId.value = elaboratoId;
   stopTimer();
 
   try {
@@ -188,29 +176,5 @@ const updateUI = () => {
     });
   }
 };
-
-btnSave?.addEventListener('click', () => {
-  const val = inputElabId?.value?.trim();
-  if (
-    val &&
-    typeof chrome !== 'undefined' &&
-    chrome.storage &&
-    chrome.storage.local
-  ) {
-    chrome.storage.local.set({ filo_elaborato_attivo_id: val }, () => {
-      configPanel?.classList.add('hidden');
-      updateUI();
-    });
-  }
-});
-
-btnClear?.addEventListener('click', () => {
-  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-    chrome.storage.local.remove(['filo_elaborato_attivo_id'], () => {
-      if (inputElabId) inputElabId.value = '';
-      updateUI();
-    });
-  }
-});
 
 updateUI();
