@@ -43,13 +43,17 @@ vi.mock('../../backend/src/control/authGuard', async () => {
   };
 });
 
-import { GET } from '../../backend/app/api/elaborati/[elaboratoId]/report/route';
+import {
+  GET,
+  POST,
+} from '../../backend/app/api/elaborati/[elaboratoId]/report/route';
 import { reportControl } from '../../backend/src/control/report.control';
 import type { ReportIndividualeDTO } from '../../backend/src/control/report.control';
 
 vi.mock('../../backend/src/control/report.control', () => ({
   reportControl: {
     generaOConsultaReportIndividuale: vi.fn(),
+    segnaReportScaricatoDocente: vi.fn(),
   },
 }));
 
@@ -185,5 +189,54 @@ describe('Report API Route Unit Tests (GRP-01)', () => {
       params: Promise.resolve({ elaboratoId: validUuid }),
     });
     expect(response.status).toBe(404);
+  });
+
+  it('returns HTTP 200 via POST when report is marked as downloaded successfully', async () => {
+    const mockReport = {
+      reportId: 'r-1',
+      elaboratoId: validUuid,
+      statoElaborato: 'CONSEGNATO',
+      visualizzatoDalDocente: true,
+      scaricato: true,
+      studente: { id: 's-1', nome: 'Mario', cognome: 'Rossi' },
+      attivita: { id: 'att-1', titolo: 'Test' },
+      aula: { id: 'au-1', classe: 3, sezione: 'A' },
+      contenutoReport: 'Contenuto report',
+      metriche: {
+        totaleInterazioni: 0,
+        interazioniConformi: 0,
+        interazioniNonConformi: 0,
+        suggerimentiAccettati: 0,
+        suggerimentiIgnorati: 0,
+        promptRiformulati: 0,
+        sbloccatiPerAnomalia: 0,
+        percentualeAI: 0,
+      },
+      interazioni: [],
+      aggiornatoAt: new Date().toISOString(),
+    };
+
+    vi.mocked(reportControl.segnaReportScaricatoDocente).mockResolvedValueOnce(
+      mockReport as unknown as ReportIndividualeDTO,
+    );
+
+    const req = new Request(
+      `http://localhost:3001/api/elaborati/${validUuid}/report`,
+      {
+        method: 'POST',
+        headers: {
+          'x-user-id': 'docente-1',
+          'x-user-role': 'DOCENTE',
+          authorization: 'Bearer token-valido',
+        },
+      },
+    );
+
+    const response = await POST(req, {
+      params: Promise.resolve({ elaboratoId: validUuid }),
+    });
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.scaricato).toBe(true);
   });
 });

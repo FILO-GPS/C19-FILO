@@ -183,7 +183,7 @@ function NuovaAttivitaContent() {
                   <button
                     type="button"
                     disabled={successModalState.loadingRelease}
-                    onClick={() => router.push('/dashboard/docente?created=1')}
+                    onClick={() => router.push('/docente/dashboard?created=1')}
                     className="w-full py-2.5 px-4 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition text-sm"
                   >
                     Torna alla dashboard
@@ -229,7 +229,7 @@ function NuovaAttivitaContent() {
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => router.push('/dashboard/docente?created=1')}
+                    onClick={() => router.push('/docente/dashboard?created=1')}
                     className="w-full py-2.5 px-4 bg-[#C24E00] text-white rounded-xl font-bold hover:bg-[#A03F00] transition text-sm shadow-sm"
                   >
                     Torna alla dashboard

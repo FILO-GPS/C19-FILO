@@ -475,7 +475,12 @@ function DocenteDashboardContent() {
           ) : (
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-green-700">Pubblicata</span>
-              <span className="text-stone-500">Disponibile agli studenti</span>
+              <Link
+                href={`/gde/docente/attivita/${att.id}/elaborati`}
+                className="font-bold text-[#1D4ED8] hover:underline"
+              >
+                Elaborati e Report →
+              </Link>
             </div>
           )}
         </div>
@@ -965,20 +970,13 @@ function DocenteDashboardContent() {
                       </div>
 
                       <div className="mt-4 pt-3 border-t border-stone-100">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedReportModal({
-                              titolo: `Report · ${rep.studenteNomeCompleto}`,
-                              sottotitolo: `Attività ${rep.attivitaIndex}: ${rep.attivitaTitolo} (${rep.attivitaStato})`,
-                              dettagli: `Report individuale per ${rep.studenteNomeCompleto} (${rep.studenteEmail}) nella classe ${classeLabel}. Stato attività: ${rep.attivitaStato}.`,
-                            })
-                          }
+                        <Link
+                          href={`/gde/docente/attivita/${rep.attivitaId}/elaborati?studenteId=${rep.studenteId}`}
                           className="w-full flex items-center justify-between text-xs font-bold text-[#1D4ED8] hover:underline"
                         >
-                          <span>Visualizza report</span>
+                          <span>Visualizza report e valuta</span>
                           <span aria-hidden="true">→</span>
-                        </button>
+                        </Link>
                       </div>
                     </div>
                   ))}

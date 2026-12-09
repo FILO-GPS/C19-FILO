@@ -47,11 +47,36 @@ export interface ElaboratoValutazioneRecord {
   } | null;
   [key: string]: unknown;
 }
+export interface DettaglioElaboratoCompletoDTO {
+  id: string;
+  stato: StatoElaborato;
+  avviatoAt: string;
+  consegnatoAt: string | null;
+  studente: {
+    id: string;
+    nome: string;
+    cognome: string;
+  };
+  aula: {
+    id: string;
+    classe: number;
+    sezione: string;
+  };
+  attivita: {
+    id: string;
+    titolo: string;
+    quesiti: unknown;
+  };
+  contenuto: unknown;
+}
 
 export interface StorageValutazionePort {
   getElaboratoPerValutazione(
     elaboratoId: string,
   ): Promise<ElaboratoValutazioneRecord | null>;
+  getDettaglioElaboratoCompleto(
+    elaboratoId: string,
+  ): Promise<DettaglioElaboratoCompletoDTO | null>;
   upsertValutazione(
     elaboratoId: string,
     data: InputSalvataggioValutazioneDTO,
@@ -214,6 +239,44 @@ export class ValutazioneControl {
       input,
       nuovoStatoElaborato,
     );
+  }
+  async getDettaglioElaborato(
+    elaboratoId: string,
+    utente: ContestoUtenteAutenticato,
+  ): Promise<DettaglioElaboratoCompletoDTO> {
+    if (!elaboratoId || !this.validaUuid(elaboratoId)) {
+      const err = new Error('ID elaborato non valido (richiesto UUID v4).');
+      (err as unknown as { statusCode: number }).statusCode = 400;
+      throw err;
+    }
+
+    if (!utente || !utente.id || utente.ruolo !== 'DOCENTE') {
+      const err = new Error(
+        'Accesso non autorizzato (ruolo DOCENTE richiesto).',
+      );
+      (err as unknown as { statusCode: number }).statusCode = 403;
+      throw err;
+    }
+
+    const dettaglio =
+      await this.storage.getDettaglioElaboratoCompleto(elaboratoId);
+    if (!dettaglio) {
+      const err = new Error('Elaborato non trovato.');
+      (err as unknown as { statusCode: number }).statusCode = 404;
+      throw err;
+    }
+
+    const associato = await this.storage.isDocenteAssociatoAdAula(
+      utente.id,
+      dettaglio.aula.id,
+    );
+    if (!associato) {
+      const err = new Error('Il docente non è autorizzato per questa aula.');
+      (err as unknown as { statusCode: number }).statusCode = 403;
+      throw err;
+    }
+
+    return dettaglio;
   }
 
   async consultaValutazione(

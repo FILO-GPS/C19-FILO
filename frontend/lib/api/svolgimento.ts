@@ -76,7 +76,23 @@ export interface AbbandonoAttivitaPayload {
 }
 
 function getBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001/api';
+  const raw =
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    'http://localhost:3001';
+  return `${raw.replace(/\/api\/?$/, '')}/api`;
+}
+
+function getAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  const token =
+    typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
 }
 
 async function handleResponse<T>(response: Response): Promise<T> {
@@ -101,9 +117,7 @@ export async function fetchListaAttivita(): Promise<
   const baseUrl = getBaseUrl();
   const response = await fetch(`${baseUrl}/attivita`, {
     method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getAuthHeaders(),
     credentials: 'include',
   });
   return handleResponse<RiepilogoAttivitaStudenteDTO[]>(response);
@@ -120,9 +134,7 @@ export async function accediAttivita(
   const baseUrl = getBaseUrl();
   const response = await fetch(`${baseUrl}/attivita/${attivitaId}/accedi`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getAuthHeaders(),
     credentials: 'include',
     body: JSON.stringify({ pin }),
   });
@@ -156,9 +168,7 @@ export async function fetchSessioneElaborato(
   const baseUrl = getBaseUrl();
   const response = await fetch(`${baseUrl}/elaborati/${elaboratoId}`, {
     method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getAuthHeaders(),
     credentials: 'include',
   });
   return handleResponse<SvolgimentoSessioneDTO>(response);
@@ -171,9 +181,7 @@ export async function salvaProgressoElaborato(
   const baseUrl = getBaseUrl();
   const response = await fetch(`${baseUrl}/elaborati/${elaboratoId}/salva`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getAuthHeaders(),
     credentials: 'include',
     body: JSON.stringify({ risposte }),
   });
@@ -191,9 +199,7 @@ export async function consegnaElaborato(
   const baseUrl = getBaseUrl();
   const response = await fetch(`${baseUrl}/elaborati/${elaboratoId}/consegna`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getAuthHeaders(),
     credentials: 'include',
     body: JSON.stringify({ automaticoPerScadenza: !!automaticoPerScadenza }),
   });
@@ -214,9 +220,7 @@ export async function abbandonaElaborato(elaboratoId: string): Promise<{
     `${baseUrl}/elaborati/${elaboratoId}/abbandona`,
     {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       credentials: 'include',
     },
   );
