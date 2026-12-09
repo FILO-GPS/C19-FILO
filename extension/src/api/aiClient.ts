@@ -10,7 +10,7 @@ export class AIClient {
 
   constructor(
     private readonly baseUrl: string,
-    private readonly timeoutMs = 2000,
+    private readonly timeoutMs = 22000,
   ) {
     this.normalizedBaseUrl = baseUrl.replace(/\/+$/, '').replace(/\/api$/, '');
   }
