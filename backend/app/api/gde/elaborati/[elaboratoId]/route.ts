@@ -1,64 +1,92 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ValutazioneControl } from '../../../../../src/control/valutazione.control';
-import { cookies } from 'next/headers';
-import { prisma } from '../../../../../src/storage/prisma';
+import {
+  ValutazioneControl,
+  type ContestoUtenteAutenticato,
+} from '../../../../../src/control/valutazione.control';
+import {
+  AuthError,
+  estraiTokenSessione,
+  richiediAutenticazione,
+} from '../../../../../src/control/authGuard';
+import { getCorsHeaders } from '../../../auth/cors';
+
+export const runtime = 'nodejs';
 
 const valutazioneControl = new ValutazioneControl();
 
+export function OPTIONS(request: NextRequest): NextResponse {
+  return new NextResponse(null, {
+    status: 204,
+    headers: getCorsHeaders(request),
+  });
+}
+
 export async function GET(
-  req: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ elaboratoId: string }> },
 ) {
+  const corsHeaders = getCorsHeaders(request);
+  const responseHeaders = { ...corsHeaders, 'Cache-Control': 'no-store' };
+
   try {
-    const resolvedParams = await params;
-    const elaboratoId = resolvedParams.elaboratoId;
+    const { elaboratoId } = await params;
 
-    const cookieStore = await cookies();
-    let token = cookieStore.get('token')?.value;
+    let utente: ContestoUtenteAutenticato | null = null;
+    const token = estraiTokenSessione(request);
 
-    if (!token) {
-      const authHeader = req.headers.get('authorization');
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        token = authHeader.substring(7);
-      }
+    if (token) {
+      const utenteAuth = await richiediAutenticazione(request);
+      utente = {
+        id: utenteAuth.id,
+        ruolo: utenteAuth.ruolo as ContestoUtenteAutenticato['ruolo'],
+        istitutoId:
+          'istitutoId' in utenteAuth
+            ? ((utenteAuth.istitutoId as string | null) ?? null)
+            : null,
+      };
+    } else if (request.headers.get('x-user-id')) {
+      utente = {
+        id: request.headers.get('x-user-id') as string,
+        ruolo: (request.headers.get('x-user-role') ||
+          'DOCENTE') as ContestoUtenteAutenticato['ruolo'],
+        istitutoId: request.headers.get('x-istituto-id') || null,
+      };
     }
 
-    if (!token) {
+    if (!utente) {
       return NextResponse.json(
-        { message: 'Token di autenticazione mancante.' },
-        { status: 401 },
+        {
+          error: 'AUTH_REQUIRED',
+          message: 'Sessione assente, scaduta o non valida.',
+        },
+        { status: 401, headers: responseHeaders },
       );
     }
-
-    const sessione = await prisma.sessioneUtente.findUnique({
-      where: { tokenSessione: token },
-      include: { account: true },
-    });
-
-    if (!sessione || !sessione.attiva || sessione.scadenza < new Date()) {
-      return NextResponse.json(
-        { message: 'Sessione non valida o scaduta.' },
-        { status: 401 },
-      );
-    }
-
-    const utente = {
-      id: sessione.account.id,
-      ruolo: sessione.account.ruolo,
-      istitutoId: sessione.account.istitutoId,
-    };
 
     const dettaglio = await valutazioneControl.getDettaglioElaborato(
       elaboratoId,
       utente,
     );
-    return NextResponse.json(dettaglio, { status: 200 });
-  } catch (err: unknown) {
-    const error = err as Error & { statusCode?: number };
-    const statusCode = error.statusCode || 500;
+
+    return NextResponse.json(dettaglio, {
+      status: 200,
+      headers: responseHeaders,
+    });
+  } catch (error: unknown) {
+    if (error instanceof AuthError) {
+      return NextResponse.json(
+        { error: 'AUTH_REQUIRED', message: error.message },
+        { status: error.status, headers: responseHeaders },
+      );
+    }
+
+    const err = error as { statusCode?: number; message?: string };
+    const statusCode = err.statusCode || 500;
+    const message = err.message || 'Errore interno del server.';
+
     return NextResponse.json(
-      { message: error.message || 'Errore interno del server.' },
-      { status: statusCode },
+      { error: 'DETTAGLIO_ELABORATO_ERROR', message },
+      { status: statusCode, headers: responseHeaders },
     );
   }
 }
