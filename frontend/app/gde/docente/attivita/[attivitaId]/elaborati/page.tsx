@@ -1,9 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { FormValutazioneElaborato } from '../../../../../../components/gde/FormValutazioneElaborato';
+import { DettaglioElaboratoView } from '../../../../../../components/gde/DettaglioElaboratoView';
+import {
+  fetchDettaglioElaborato,
+  type DettaglioElaboratoCompletoDTO,
+} from '../../../../../../lib/api/valutazione';
 
 interface ElaboratoListItem {
   id: string;
@@ -43,6 +48,11 @@ export default function DocenteAttivitaElaboratiPage() {
   );
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [dettaglioElaborato, setDettaglioElaborato] =
+    useState<DettaglioElaboratoCompletoDTO | null>(null);
+  const [loadingDettaglio, setLoadingDettaglio] = useState<boolean>(false);
+  const [dettaglioError, setDettaglioError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!attivitaId) return;
@@ -111,9 +121,43 @@ export default function DocenteAttivitaElaboratiPage() {
     };
   }, [attivitaId, initialElaboratoId, initialStudenteId]);
 
+  useEffect(() => {
+    if (!selectedElaboratoId) return;
+
+    let isMounted = true;
+    const currentId = selectedElaboratoId;
+
+    async function loadDettaglio() {
+      setLoadingDettaglio(true);
+      setDettaglioError(null);
+      try {
+        const data = await fetchDettaglioElaborato(currentId);
+        if (isMounted) {
+          setDettaglioElaborato(data);
+        }
+      } catch (err: unknown) {
+        if (isMounted) {
+          setDettaglioElaborato(null);
+          setDettaglioError(
+            err instanceof Error
+              ? err.message
+              : "Errore nel recupero dei dettagli dell'elaborato.",
+          );
+        }
+      } finally {
+        if (isMounted) setLoadingDettaglio(false);
+      }
+    }
+
+    loadDettaglio();
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedElaboratoId]);
+
   return (
     <main className="min-h-screen bg-[#FDF8F2] py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-7xl mx-auto space-y-6">
         <div className="bg-white p-6 rounded-2xl shadow-xs border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#C24E00]">
@@ -157,7 +201,7 @@ export default function DocenteAttivitaElaboratiPage() {
               Nessuno studente ha ancora avviato o consegnato questa attività.
             </p>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {elaborati.map((elab) => {
                 const isSelected = elab.id === selectedElaboratoId;
                 return (
@@ -202,7 +246,53 @@ export default function DocenteAttivitaElaboratiPage() {
         </div>
 
         {selectedElaboratoId && (
-          <FormValutazioneElaborato elaboratoId={selectedElaboratoId} />
+          <>
+            {dettaglioError ? (
+              <div
+                role="alert"
+                className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-sm flex items-center justify-between gap-4"
+              >
+                <span>{dettaglioError}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedElaboratoId(null)}
+                  className="px-3 py-1.5 rounded-lg bg-white border border-red-300 text-xs font-semibold text-red-700 hover:bg-red-100 transition shrink-0"
+                >
+                  Chiudi selezione
+                </button>
+              </div>
+            ) : loadingDettaglio ? (
+              <div className="bg-white p-6 rounded-2xl shadow-xs border border-stone-200 text-sm text-stone-500">
+                Caricamento elaborato dello studente in corso...
+              </div>
+            ) : dettaglioElaborato ? (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                <DettaglioElaboratoView dettaglio={dettaglioElaborato} />
+                <FormValutazioneElaborato
+                  elaboratoId={selectedElaboratoId}
+                  onSuccess={(res) => {
+                    setDettaglioElaborato((prev) =>
+                      prev ? { ...prev, stato: res.statoElaborato } : prev,
+                    );
+                    setElaborati((prev) =>
+                      prev.map((item) =>
+                        item.id === selectedElaboratoId
+                          ? {
+                              ...item,
+                              stato: res.statoElaborato,
+                              valutazione: {
+                                votoFinale: res.votoFinale,
+                                stato: res.statoElaborato,
+                              },
+                            }
+                          : item,
+                      ),
+                    );
+                  }}
+                />
+              </div>
+            ) : null}
+          </>
         )}
       </div>
     </main>

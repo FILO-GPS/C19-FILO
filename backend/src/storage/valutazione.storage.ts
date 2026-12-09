@@ -4,6 +4,7 @@ import type {
   InputSalvataggioValutazioneDTO,
   RisultatoValutazioneDTO,
   ElaboratoValutazioneRecord,
+  DettaglioElaboratoCompletoDTO,
 } from '../control/valutazione.control';
 
 export const valutazioneStorage = {
@@ -54,6 +55,67 @@ export const valutazioneStorage = {
               updatedAt: elaborato.valutazione.updatedAt,
             }
           : null,
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  async getDettaglioElaboratoCompleto(
+    elaboratoId: string,
+  ): Promise<DettaglioElaboratoCompletoDTO | null> {
+    try {
+      const elaborato = await prisma.elaborato.findUnique({
+        where: { id: elaboratoId },
+        include: {
+          studente: {
+            select: {
+              id: true,
+              nome: true,
+              cognome: true,
+            },
+          },
+          attivita: {
+            include: {
+              aula: {
+                select: {
+                  id: true,
+                  classe: true,
+                  sezione: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      if (!elaborato) {
+        return null;
+      }
+
+      return {
+        id: elaborato.id,
+        stato: elaborato.stato as StatoElaborato,
+        avviatoAt: elaborato.avviatoAt.toISOString(),
+        consegnatoAt: elaborato.consegnatoAt
+          ? elaborato.consegnatoAt.toISOString()
+          : null,
+        studente: {
+          id: elaborato.studente.id,
+          nome: elaborato.studente.nome,
+          cognome: elaborato.studente.cognome,
+        },
+        aula: {
+          id: elaborato.attivita.aula.id,
+          classe: elaborato.attivita.aula.classe,
+          sezione: elaborato.attivita.aula.sezione,
+        },
+        attivita: {
+          id: elaborato.attivita.id,
+          titolo: elaborato.attivita.titolo,
+          quesiti: elaborato.attivita.quesiti,
+        },
+        contenuto: elaborato.contenuto,
       };
     } catch {
       return null;

@@ -16,6 +16,7 @@ import {
 describe('ValutazioneControl Unit Tests (UC_GDE_2 / TST-GDE-02)', () => {
   const mockStorage = {
     getElaboratoPerValutazione: vi.fn(),
+    getDettaglioElaboratoCompleto: vi.fn(),
     upsertValutazione: vi.fn(),
     getValutazione: vi.fn(),
     isDocenteAssociatoAdAula: vi.fn(),
@@ -836,6 +837,82 @@ describe('ValutazioneControl Unit Tests (UC_GDE_2 / TST-GDE-02)', () => {
       );
       expect(consultazione.id).toBe(validValutazioneId);
       expect(consultazione.bozza).toBe(false);
+    });
+  });
+
+  describe('Test Unitari Dettaglio Elaborato Completo (getDettaglioElaborato)', () => {
+    const dettaglioCompletoMock = {
+      id: validElaboratoId,
+      stato: 'CONSEGNATO',
+      avviatoAt: '2026-06-01T10:00:00.000Z',
+      consegnatoAt: '2026-06-01T11:30:00.000Z',
+      studente: {
+        id: validStudenteId,
+        nome: 'Mario',
+        cognome: 'Rossi',
+      },
+      aula: {
+        id: validAulaId,
+        classe: 4,
+        sezione: 'A',
+      },
+      attivita: {
+        id: 'att-1',
+        titolo: 'Test Attività',
+        quesiti: [],
+      },
+      contenuto: [],
+    };
+
+    it('getDettaglioElaborato: restituisce il dettaglio completo con successo per il docente autorizzato', async () => {
+      mockStorage.getDettaglioElaboratoCompleto.mockResolvedValueOnce(
+        dettaglioCompletoMock,
+      );
+      mockStorage.isDocenteAssociatoAdAula.mockResolvedValueOnce(true);
+
+      const res = await control.getDettaglioElaborato(
+        validElaboratoId,
+        docenteUtente,
+      );
+      expect(res).toEqual(dettaglioCompletoMock);
+      expect(mockStorage.getDettaglioElaboratoCompleto).toHaveBeenCalledWith(
+        validElaboratoId,
+      );
+      expect(mockStorage.isDocenteAssociatoAdAula).toHaveBeenCalledWith(
+        validDocenteId,
+        validAulaId,
+      );
+    });
+
+    it('getDettaglioElaborato: lancia 400 se elaboratoId non è un UUID v4 valido', async () => {
+      await expect(
+        control.getDettaglioElaborato('invalid-id', docenteUtente),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it("getDettaglioElaborato: lancia 403 se l'utente non è docente", async () => {
+      await expect(
+        control.getDettaglioElaborato(validElaboratoId, studenteUtente),
+      ).rejects.toMatchObject({ statusCode: 403 });
+    });
+
+    it("getDettaglioElaborato: lancia 404 se l'elaborato non esiste nello storage", async () => {
+      mockStorage.getDettaglioElaboratoCompleto.mockResolvedValueOnce(null);
+
+      await expect(
+        control.getDettaglioElaborato(validElaboratoId, docenteUtente),
+      ).rejects.toMatchObject({ statusCode: 404 });
+    });
+
+    it("getDettaglioElaborato: lancia 403 se il docente non è associato all'aula dell'elaborato", async () => {
+      mockStorage.getDettaglioElaboratoCompleto.mockResolvedValueOnce(
+        dettaglioCompletoMock,
+      );
+      mockStorage.isDocenteAssociatoAdAula.mockResolvedValueOnce(false);
+
+      await expect(
+        control.getDettaglioElaborato(validElaboratoId, docenteUtente),
+      ).rejects.toMatchObject({ statusCode: 403 });
     });
   });
 });
