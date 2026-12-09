@@ -82,7 +82,7 @@ export class GIPControl {
         },
       });
 
-      if (conformeLocale && llmResult && llmResult.compliant) {
+      if (llmResult && llmResult.compliant) {
         const res = await this.interactionRepo.tracciaInterazioneAI({
           elaboratoId: params.elaboratoId,
           servizioAI: params.servizioAI ?? 'ChatGPT',

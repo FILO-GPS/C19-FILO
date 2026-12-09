@@ -132,10 +132,23 @@ export class RuoliVincolatiStrategy implements StrategiaPolicy {
 export class RiosservazioneProblemaStrategy implements StrategiaPolicy {
   readonly codicePolicy = 'P05_STANFORD_RIOSSERVAZIONE';
 
+  private normalizzaTestoNegazioni(testo: string): string {
+    let t = testo;
+    // Rimuove costrutti negati espliciti per evitare falsi positivi di delega
+    const regexNegati1 =
+      /\bnon\s+(?:mi\s+|ci\s+)?(?:scriv\w*|fornir\w*|dar\w*|far\w*|svolg\w*|risolv\w*|gener\w*|elenc\w*)\b/gi;
+    const regexNegati2 =
+      /\bsenza\s+(?:scriv\w*|fornir\w*|dar\w*|svolg\w*|risolv\w*|elenc\w*)\b/gi;
+    t = t.replace(regexNegati1, '[NEGAZIONE_DELEGA]');
+    t = t.replace(regexNegati2, '[NEGAZIONE_DELEGA]');
+    return t;
+  }
+
   private verificaApproccioMetodologico(
     testo: string,
     attivita: DettaglioElaboratoAttivitaPolicy,
   ): boolean {
+    const testoNormalizzato = this.normalizzaTestoNegazioni(testo);
     const paroleEsecutive = [
       'risolvi',
       'dammi la risposta',
@@ -144,7 +157,7 @@ export class RiosservazioneProblemaStrategy implements StrategiaPolicy {
       'scrivi tu',
       'dammi la soluzione',
     ];
-    const testoLower = testo.toLowerCase();
+    const testoLower = testoNormalizzato.toLowerCase();
     const richiedeSoluzionePura = paroleEsecutive.some((p) =>
       testoLower.includes(p),
     );
