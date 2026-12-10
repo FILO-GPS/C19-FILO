@@ -106,7 +106,7 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
           valore,
         }));
         salvaProgressoElaborato(elaboratoId, payloadRisposte)
-          .then(() => consegnaElaborato(elaboratoId, true, payloadRisposte))
+          .then(() => consegnaElaborato(elaboratoId, true))
           .catch(() => {});
         return true;
       }
@@ -319,7 +319,7 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
           valore,
         }));
         await salvaProgressoElaborato(elaboratoId, payloadRisposte);
-        await consegnaElaborato(elaboratoId, false, payloadRisposte);
+        await consegnaElaborato(elaboratoId, false);
       } else if (infoAzioneChiusura === 'ABBANDONO') {
         await abbandonaElaborato(elaboratoId);
       }
