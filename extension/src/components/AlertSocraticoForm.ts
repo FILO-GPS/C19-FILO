@@ -1,5 +1,13 @@
 import { SceltaSocratica } from '../types';
 
+function getExtensionAssetUrl(path: string): string {
+  const extChrome =
+    typeof chrome !== 'undefined'
+      ? (chrome as unknown as { runtime?: { getURL?: (p: string) => string } })
+      : undefined;
+  return extChrome?.runtime?.getURL ? extChrome.runtime.getURL(path) : path;
+}
+
 export class AlertSocraticoForm {
   private container: HTMLDivElement | null = null;
   private shadowRoot: ShadowRoot | null = null;
@@ -35,6 +43,8 @@ export class AlertSocraticoForm {
           padding: 24px;
           width: 380px;
           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+          <hr class="title-divider" />
+
           color: #1f2937;
           position: relative;
           overflow: hidden;
@@ -144,7 +154,7 @@ export class AlertSocraticoForm {
         </svg>
         <div class="content-inner">
           <div class="header-logo">
-            <h2 class="logo-text">Filo</h2>
+            <img src="${getExtensionAssetUrl('logo-filo.png')}" alt="Filo" style="height: 34px; width: auto; object-fit: contain; display: block; margin: 0 auto;" />
           </div>
           <h3>Interazione non conforme alle policy</h3>
           <div class="suggestion-box">

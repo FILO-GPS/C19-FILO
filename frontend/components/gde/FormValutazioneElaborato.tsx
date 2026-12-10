@@ -1,9 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ReportIndividualePanel } from '../report/ReportIndividualePanel';
-import { fetchValutazione, salvaValutazione } from '../../lib/api/valutazione';
-import type { RisultatoValutazioneDTO } from '../../../backend/src/control/valutazione.control';
+import { segnaReportVisualizzato } from '../../lib/api/report';
+import {
+  fetchValutazione,
+  salvaValutazione,
+  type RisultatoValutazioneDTO,
+} from '../../lib/api/valutazione';
 
 interface FormValutazioneElaboratoProps {
   elaboratoId: string;
@@ -14,7 +18,15 @@ export function FormValutazioneElaborato({
   elaboratoId,
   onSuccess,
 }: FormValutazioneElaboratoProps) {
+  const [activeTab, setActiveTab] = useState<'report' | 'valutazione'>(
+    'report',
+  );
+  const [reportCaricato, setReportCaricato] = useState<boolean>(false);
   const [reportVisualizzato, setReportVisualizzato] = useState<boolean>(false);
+  const [isMarkingVisualizzato, setIsMarkingVisualizzato] =
+    useState<boolean>(false);
+  const [evidenziaAvviso, setEvidenziaAvviso] = useState<boolean>(false);
+
   const [votoFinale, setVotoFinale] = useState<string>('');
   const [commentoEsplicativo, setCommentoEsplicativo] = useState<string>('');
   const [analisiAI, setAnalisiAI] = useState<string>('');
@@ -22,6 +34,14 @@ export function FormValutazioneElaborato({
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  const handleReportCaricato = useCallback((visualizzato: boolean) => {
+    setReportCaricato(true);
+    if (visualizzato) {
+      setReportVisualizzato(true);
+      setEvidenziaAvviso(false);
+    }
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -50,6 +70,34 @@ export function FormValutazioneElaborato({
     };
   }, [elaboratoId]);
 
+  const handleTabValutazioneClick = () => {
+    if (!reportVisualizzato) {
+      setActiveTab('report');
+      setEvidenziaAvviso(true);
+      return;
+    }
+    setActiveTab('valutazione');
+  };
+
+  const handleConfermaLetturaReport = async () => {
+    if (!reportCaricato || isMarkingVisualizzato) return;
+    try {
+      setIsMarkingVisualizzato(true);
+      setError(null);
+      await segnaReportVisualizzato(elaboratoId);
+      setReportVisualizzato(true);
+      setEvidenziaAvviso(false);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Errore durante la presa visione del report.',
+      );
+    } finally {
+      setIsMarkingVisualizzato(false);
+    }
+  };
+
   const handleSave = async (isBozza: boolean) => {
     setError(null);
     setSuccess(null);
@@ -58,6 +106,8 @@ export function FormValutazioneElaborato({
       setError(
         'Attenzione: Presa visione del report AI obbligatoria prima di inviare la valutazione definitiva.',
       );
+      setActiveTab('report');
+      setEvidenziaAvviso(true);
       return;
     }
 
@@ -86,46 +136,119 @@ export function FormValutazioneElaborato({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-stone-200 space-y-4">
-        <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-          <div>
-            <h2 className="text-lg font-bold text-stone-900">
-              Report Utilizzo AI Generativa
-            </h2>
-            <p className="text-xs text-stone-500 mt-0.5">
-              Esame obbligatorio del report AI prima dell&apos;invio definitivo
-            </p>
-          </div>
-          <span className="px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-md border border-blue-200">
-            Obbligatorio
-          </span>
-        </div>
+    <div className="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-hidden">
+      {/* Header a 2 tab affiancate */}
+      <div className="grid grid-cols-2 border-b border-stone-200">
+        <button
+          type="button"
+          onClick={() => setActiveTab('report')}
+          className={`py-4 px-4 text-sm font-semibold text-center transition border-b-2 ${
+            activeTab === 'report'
+              ? 'text-[#C24E00] border-[#C24E00]'
+              : 'text-stone-600 border-transparent hover:text-stone-900'
+          }`}
+        >
+          Visualizza report
+        </button>
 
-        <ReportIndividualePanel
-          elaboratoId={elaboratoId}
-          onReportVisualizzato={() => setReportVisualizzato(true)}
-        />
-
-        <div className="pt-3 border-t border-stone-100">
-          <label className="flex items-center gap-3 p-3 bg-stone-50 rounded-xl border border-stone-200 cursor-pointer hover:bg-stone-100/80 transition">
-            <input
-              type="checkbox"
-              checked={reportVisualizzato}
-              onChange={(e) => setReportVisualizzato(e.target.checked)}
-              className="h-4 w-4 rounded border-stone-300 text-orange-600 focus:ring-orange-600"
-            />
-            <span className="text-sm font-medium text-stone-800">
-              Confermo di aver preso visione del Report AI dello studente
-            </span>
-          </label>
-        </div>
+        <button
+          type="button"
+          onClick={handleTabValutazioneClick}
+          aria-disabled={!reportVisualizzato}
+          className={`py-4 px-4 text-sm font-semibold flex items-center justify-center gap-2 transition border-b-2 ${
+            !reportVisualizzato
+              ? 'text-stone-400 border-transparent cursor-not-allowed'
+              : activeTab === 'valutazione'
+                ? 'text-[#C24E00] border-[#C24E00]'
+                : 'text-stone-600 border-transparent hover:text-stone-900'
+          }`}
+        >
+          {!reportVisualizzato && (
+            <svg
+              className="w-4 h-4 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M16 11V7a4 4 0 00-8 0v4M5 11h14a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2z"
+              />
+            </svg>
+          )}
+          <span>Rilascia valutazione</span>
+        </button>
       </div>
 
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-stone-200 space-y-5">
+      {/* TAB 1: Visualizza report */}
+      <div
+        className={activeTab === 'report' ? 'block p-6 space-y-6' : 'hidden'}
+      >
+        <ReportIndividualePanel
+          elaboratoId={elaboratoId}
+          embedded
+          onReportVisualizzato={handleReportCaricato}
+        />
+
+        {!reportVisualizzato && reportCaricato && (
+          <div className="pt-2 pb-4 flex justify-center">
+            <div
+              className={`w-full max-w-sm bg-white rounded-2xl p-6 text-center border shadow-[0_10px_30px_rgba(0,0,0,0.08)] transition ${
+                evidenziaAvviso
+                  ? 'border-amber-400 ring-2 ring-amber-300/60'
+                  : 'border-stone-200'
+              }`}
+            >
+              <div className="flex justify-center mb-3">
+                <svg
+                  className="w-7 h-7 text-amber-400"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                  />
+                </svg>
+              </div>
+
+              <h3 className="text-lg font-bold text-stone-900">
+                Report non visualizzato!
+              </h3>
+
+              <div className="my-3 border-t border-stone-100" />
+
+              <p className="text-xs text-stone-500 leading-relaxed px-2">
+                Per poter rilasciare una valutazione visionare prima il report!
+              </p>
+
+              <button
+                type="button"
+                disabled={isMarkingVisualizzato}
+                onClick={handleConfermaLetturaReport}
+                className="mt-5 px-9 py-2 rounded-xl border border-[#C24E00]/60 text-sm font-semibold text-[#C24E00] hover:bg-orange-50 transition disabled:opacity-60"
+              >
+                {isMarkingVisualizzato ? 'Salvataggio...' : 'Okay'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* TAB 2: Rilascia valutazione */}
+      <div
+        className={
+          activeTab === 'valutazione' ? 'block p-6 space-y-5' : 'hidden'
+        }
+      >
         <div className="border-b border-stone-100 pb-3">
           <h2 className="text-lg font-bold text-stone-900">
-            Form di Valutazione Elaborato
+            Rilascia valutazione
           </h2>
           <p className="text-xs text-stone-500 mt-0.5">
             Assegna il voto finale, inserisci il commento esplicativo,
@@ -173,7 +296,7 @@ export function FormValutazioneElaborato({
               placeholder="Es. 8.50"
               value={votoFinale}
               onChange={(e) => setVotoFinale(e.target.value)}
-              className="w-full sm:w-1/3 rounded-lg border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600/20"
+              className="w-full sm:w-1/2 rounded-lg border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:border-[#C24E00] focus:outline-none focus:ring-2 focus:ring-[#C24E00]/20"
             />
           </div>
 
@@ -194,7 +317,7 @@ export function FormValutazioneElaborato({
               placeholder="Inserisci un commento sintetico sull'elaborato consegnato..."
               value={commentoEsplicativo}
               onChange={(e) => setCommentoEsplicativo(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600/20"
+              className="w-full rounded-lg border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:border-[#C24E00] focus:outline-none focus:ring-2 focus:ring-[#C24E00]/20"
             />
           </div>
 
@@ -215,7 +338,7 @@ export function FormValutazioneElaborato({
               placeholder="Valutazione critica sull'interazione dello studente con l'assistente AI..."
               value={analisiAI}
               onChange={(e) => setAnalisiAI(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600/20"
+              className="w-full rounded-lg border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:border-[#C24E00] focus:outline-none focus:ring-2 focus:ring-[#C24E00]/20"
             />
           </div>
 
@@ -236,7 +359,7 @@ export function FormValutazioneElaborato({
               placeholder="Eventuali annotazioni o correzioni puntuali sul testo..."
               value={correzioni}
               onChange={(e) => setCorrezioni(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600/20"
+              className="w-full rounded-lg border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:border-[#C24E00] focus:outline-none focus:ring-2 focus:ring-[#C24E00]/20"
             />
           </div>
         </div>
@@ -254,7 +377,7 @@ export function FormValutazioneElaborato({
             type="button"
             disabled={loading}
             onClick={() => handleSave(false)}
-            className="flex-1 rounded-lg bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-800 disabled:opacity-60 shadow-sm"
+            className="flex-1 rounded-lg bg-[#C24E00] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a64200] disabled:opacity-60 shadow-sm"
           >
             Invia Definitiva
           </button>

@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
@@ -14,6 +20,7 @@ import {
 } from '../../../../lib/api/svolgimento';
 import { syncElaboratoSession } from '../../../../lib/extension/session-bridge';
 import { QuesitoCard } from '../../../../components/QuesitoCard';
+
 type StatoSalvataggio = 'saved' | 'unsaved' | 'saving' | 'error';
 
 function formattaTimerMMSS(secondiTotali: number): string {
@@ -43,6 +50,11 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
   const [risposteMap, setRisposteMap] = useState<
     Record<string, string | number>
   >({});
+  const risposteMapRef = useRef<Record<string, string | number>>({});
+  useEffect(() => {
+    risposteMapRef.current = risposteMap;
+  }, [risposteMap]);
+
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -87,6 +99,15 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
           elaboratoId: null,
           stato: null,
         });
+        const payloadRisposte: RispostaQuesito[] = Object.entries(
+          risposteMapRef.current,
+        ).map(([quesitoId, valore]) => ({
+          quesitoId,
+          valore,
+        }));
+        salvaProgressoElaborato(elaboratoId, payloadRisposte)
+          .then(() => consegnaElaborato(elaboratoId, true))
+          .catch(() => {});
         return true;
       }
       return false;
@@ -113,7 +134,7 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [sessione, isBloccatoScadenza]);
+  }, [sessione, isBloccatoScadenza, elaboratoId]);
 
   // Caricamento iniziale / ripresa sessione post-refresh
   useEffect(() => {
@@ -280,6 +301,7 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
       return typeof val === 'string' && val.trim().length > 0;
     }).length;
   }, [sessione, risposteMap]);
+
   const handleConfermaAzioneChiusura = async (): Promise<void> => {
     if (!elaboratoId || !infoAzioneChiusura) {
       return;
@@ -290,10 +312,13 @@ export default function SvolgimentoElaboratoPage(): React.JSX.Element {
 
     try {
       if (infoAzioneChiusura === 'CONSEGNA') {
-        // Se ci sono modifiche non salvate (unsaved), forziamo il salvataggio prima di consegnare
-        if (saveStatus === 'unsaved') {
-          await eseguiSalvataggio(risposteMap);
-        }
+        const payloadRisposte: RispostaQuesito[] = Object.entries(
+          risposteMap,
+        ).map(([quesitoId, valore]) => ({
+          quesitoId,
+          valore,
+        }));
+        await salvaProgressoElaborato(elaboratoId, payloadRisposte);
         await consegnaElaborato(elaboratoId, false);
       } else if (infoAzioneChiusura === 'ABBANDONO') {
         await abbandonaElaborato(elaboratoId);

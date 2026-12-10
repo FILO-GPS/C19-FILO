@@ -68,7 +68,6 @@ export const reportStorage = {
     reportId: string,
     contenutoReport: string,
     percentualeAI: number,
-    visualizzatoDalDocente: boolean,
   ) {
     try {
       return await prisma.reportAI.update({
@@ -76,6 +75,31 @@ export const reportStorage = {
         data: {
           contenutoReport,
           percentualeAI,
+        },
+        include: {
+          interazioni: {
+            include: {
+              prompt: true,
+            },
+            orderBy: {
+              timestamp: 'asc',
+            },
+          },
+        },
+      });
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  },
+
+  async segnaReportVisualizzato(
+    reportId: string,
+    visualizzatoDalDocente: boolean,
+  ) {
+    try {
+      return await prisma.reportAI.update({
+        where: { id: reportId },
+        data: {
           visualizzatoDalDocente,
         },
         include: {

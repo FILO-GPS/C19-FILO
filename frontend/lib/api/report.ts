@@ -60,3 +60,24 @@ export async function scaricaReportIndividuale(
 
   return response.json();
 }
+export async function segnaReportVisualizzato(
+  elaboratoId: string,
+): Promise<ReportIndividualeDTO> {
+  const response = await fetch(
+    `${API_BASE_URL}/elaborati/${elaboratoId}/report`,
+    {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+    },
+  );
+
+  if (!response.ok) {
+    const errorBody = await response
+      .json()
+      .catch(() => ({ error: 'Errore di comunicazione con il server.' }));
+    throw new Error(errorBody.error || `Errore HTTP ${response.status}`);
+  }
+
+  return response.json();
+}

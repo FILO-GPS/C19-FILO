@@ -255,7 +255,11 @@ export default function DocenteAttivitaElaboratiPage() {
                 <span>{dettaglioError}</span>
                 <button
                   type="button"
-                  onClick={() => setSelectedElaboratoId(null)}
+                  onClick={() => {
+                    setSelectedElaboratoId(null);
+                    setDettaglioElaborato(null);
+                    setDettaglioError(null);
+                  }}
                   className="px-3 py-1.5 rounded-lg bg-white border border-red-300 text-xs font-semibold text-red-700 hover:bg-red-100 transition shrink-0"
                 >
                   Chiudi selezione
@@ -269,6 +273,7 @@ export default function DocenteAttivitaElaboratiPage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                 <DettaglioElaboratoView dettaglio={dettaglioElaborato} />
                 <FormValutazioneElaborato
+                  key={selectedElaboratoId}
                   elaboratoId={selectedElaboratoId}
                   onSuccess={(res) => {
                     setDettaglioElaborato((prev) =>
