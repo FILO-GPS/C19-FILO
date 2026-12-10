@@ -12,7 +12,7 @@ import {
 
 interface ReportIndividualePanelProps {
   elaboratoId: string;
-  onReportVisualizzato?: () => void;
+  onReportVisualizzato?: (visualizzato: boolean) => void;
   embedded?: boolean;
 }
 
@@ -39,7 +39,7 @@ export function ReportIndividualePanel({
               setReport(data);
               setLoading(false);
               if (onReportVisualizzato) {
-                onReportVisualizzato();
+                onReportVisualizzato(data.visualizzatoDalDocente);
               }
             }
           })
@@ -201,7 +201,7 @@ ${report.contenutoReport}
                   {report.metriche.percentualeAI}%
                 </span>
                 <span className="block text-[11px] font-medium text-stone-500 uppercase mt-0.5">
-                  Indice AI
+                  Tasso di Non Conformità
                 </span>
               </div>
               <div className="bg-stone-50 p-3 rounded-xl border border-stone-200 text-center">

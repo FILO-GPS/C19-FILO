@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { ReportIndividualePanel } from '../report/ReportIndividualePanel';
+import { segnaReportVisualizzato } from '../../lib/api/report';
 import {
   fetchValutazione,
   salvaValutazione,
@@ -22,6 +23,8 @@ export function FormValutazioneElaborato({
   );
   const [reportCaricato, setReportCaricato] = useState<boolean>(false);
   const [reportVisualizzato, setReportVisualizzato] = useState<boolean>(false);
+  const [isMarkingVisualizzato, setIsMarkingVisualizzato] =
+    useState<boolean>(false);
   const [evidenziaAvviso, setEvidenziaAvviso] = useState<boolean>(false);
 
   const [votoFinale, setVotoFinale] = useState<string>('');
@@ -32,8 +35,12 @@ export function FormValutazioneElaborato({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const handleReportCaricato = useCallback(() => {
+  const handleReportCaricato = useCallback((visualizzato: boolean) => {
     setReportCaricato(true);
+    if (visualizzato) {
+      setReportVisualizzato(true);
+      setEvidenziaAvviso(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -72,10 +79,23 @@ export function FormValutazioneElaborato({
     setActiveTab('valutazione');
   };
 
-  const handleConfermaLetturaReport = () => {
-    if (!reportCaricato) return;
-    setReportVisualizzato(true);
-    setEvidenziaAvviso(false);
+  const handleConfermaLetturaReport = async () => {
+    if (!reportCaricato || isMarkingVisualizzato) return;
+    try {
+      setIsMarkingVisualizzato(true);
+      setError(null);
+      await segnaReportVisualizzato(elaboratoId);
+      setReportVisualizzato(true);
+      setEvidenziaAvviso(false);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Errore durante la presa visione del report.',
+      );
+    } finally {
+      setIsMarkingVisualizzato(false);
+    }
   };
 
   const handleSave = async (isBozza: boolean) => {
@@ -209,10 +229,11 @@ export function FormValutazioneElaborato({
 
               <button
                 type="button"
+                disabled={isMarkingVisualizzato}
                 onClick={handleConfermaLetturaReport}
-                className="mt-5 px-9 py-2 rounded-xl border border-[#C24E00]/60 text-sm font-semibold text-[#C24E00] hover:bg-orange-50 transition"
+                className="mt-5 px-9 py-2 rounded-xl border border-[#C24E00]/60 text-sm font-semibold text-[#C24E00] hover:bg-orange-50 transition disabled:opacity-60"
               >
-                Okay
+                {isMarkingVisualizzato ? 'Salvataggio...' : 'Okay'}
               </button>
             </div>
           </div>
