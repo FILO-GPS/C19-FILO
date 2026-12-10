@@ -16,9 +16,9 @@
       }
       header {
         display: flex;
-        align-items: center;
         justify-content: space-between;
-        margin-bottom: 12px;
+        align-items: center;
+        margin-bottom: 14px;
       }
       .logo-text {
         font-family: Georgia, serif;
@@ -36,7 +36,6 @@
         border-radius: 12px;
         font-size: 12px;
         font-weight: 600;
-        margin-bottom: 14px;
       }
       .status-badge.active {
         background: #dff2ea;
@@ -106,27 +105,30 @@
         font-weight: 700;
         color: #1f2937;
         letter-spacing: 1px;
-        margin: 6px 0 10px 0;
+        margin: 6px 0 2px 0;
       }
-      .platform-btn {
-        display: inline-flex;
+      .chatgpt-pill-btn {
+        display: flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        background: #faebd7;
-        color: #8a481c;
-        border: 1px solid #f0d8bd;
-        padding: 7px 14px;
-        border-radius: 8px;
-        font-size: 12px;
-        font-weight: 600;
+        gap: 10px;
+        width: fit-content;
+        margin: 14px auto;
+        padding: 10px 24px;
+        background-color: #fcece3;
+        color: #1f2937;
+        border-radius: 14px;
+        font-size: 15px;
+        font-weight: 700;
         text-decoration: none;
+        border: none;
         cursor: pointer;
-        width: 100%;
-        box-sizing: border-box;
+        transition:
+          background-color 0.15s ease,
+          transform 0.1s ease;
       }
-      .platform-btn:hover {
-        background: #f5dfc3;
+      .chatgpt-pill-btn:hover {
+        background-color: #f8dfd1;
       }
       .desc-text {
         font-size: 12px;
@@ -171,13 +173,16 @@
   <body>
     <main>
       <header>
-        <h2 class="logo-text">Filo</h2>
+        <img
+          src="/logo-filo.png"
+          alt="Filo"
+          style="height: 32px; width: auto; object-fit: contain; display: block"
+        />
+        <div id="status-badge" class="status-badge inactive">
+          <span id="status-dot">&#9679;</span>
+          <span id="status">Non attivo</span>
+        </div>
       </header>
-
-      <div id="status-badge" class="status-badge inactive">
-        <span id="status-dot">&#9679;</span>
-        <span id="status">Non attivo</span>
-      </div>
 
       <div class="section-card">
         <div class="label-title">Attività didattica</div>
@@ -188,18 +193,25 @@
       <div class="timer-card">
         <div class="timer-header">
           <span id="timer-status-label">Timer inattivo</span>
-          <span class="platform-pill">ChatGPT</span>
         </div>
         <div id="timer-display" class="timer-display">--:--</div>
-        <a
-          href="https://chatgpt.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="platform-btn"
-        >
-          Apri ChatGPT &#8599;
-        </a>
       </div>
+
+      <a
+        href="https://chatgpt.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="chatgpt-pill-btn"
+      >
+        <img
+          src="/openai-logo.png"
+          alt="ChatGPT"
+          width="22"
+          height="22"
+          style="object-fit: contain; display: block"
+        />
+        <span>ChatGPT</span>
+      </a>
 
       <div class="section-card">
         <p class="desc-text">
